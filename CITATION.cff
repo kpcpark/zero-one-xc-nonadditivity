@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this Lean 4 formalization, symbolic/rational verifier, or manuscript, please cite it using these metadata."
+type: software
+title: "Non-Additivity of Extension Complexity for 0/1-Polytopes and Zero-Density Additivity"
+version: "1.0.0"
+authors:
+  - family-names: "Lee"
+    given-names: "Yoon-Jong"
+    affiliation: "Independent Researcher"
+    email: "kpclee22@gmail.com"
+license: MIT
+repository-code: "https://github.com/kpcpark/zero-one-xc-nonadditivity"
+url: "https://github.com/kpcpark/zero-one-xc-nonadditivity"
+doi: "10.5281/zenodo.24687463"
+keywords:
+  - extension complexity
+  - 0/1 polytopes
+  - Cartesian product
+  - nonnegative rank
+  - zero density
+  - combinatorics
+  - Lean 4
+  - Mathlib4
+references:
+  - type: article
+    title: "Unbounded savings in the extension complexity of Cartesian products"
+    authors:
+      - family-names: "Liu"
+        given-names: "Minhao"
+    year: 2026
+    identifiers:
+      - type: other
+        value: "arXiv:2611.33631v2"

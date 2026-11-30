@@ -1,0 +1,580 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\xc}{\mathrm{xc}}
+\newcommand{\rkplus}{\mathrm{rk}_{+}}
+\newcommand{\rkpsd}{\mathrm{rk}_{\mathrm{psd}}}
+\newcommand{\conv}{\mathrm{conv}}
+\newcommand{\aff}{\mathrm{aff}}
+\newcommand{\otimesone}{\otimes_1}
+\newcommand{\bipyr}{\mathrm{bipyr}}
+
+\title{Non-Additivity of Extension Complexity for 0/1-Polytopes\\and Zero-Density Additivity}
+
+\author{
+  Yoon-Jong Lee\thanks{Email: \texttt{kpclee22@gmail.com}. Standalone Lean~4.36.0 formalization and exact rational/symbolic Python verifier available at \url{https://github.com/kpcpark/zero-one-xc-nonadditivity} (archival DOI: \url{https://doi.org/10.5281/zenodo.24687463}).} \\
+  \small Independent Researcher
+}
+
+\date{November 30, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We resolve Section~7.3, Question~3 (Part~A) and establish a unifying structural criterion for Question~3 (Part~B) from Minhao Liu's recent work~\cite{Liu2026} on the extension complexity of Cartesian products of polytopes. In Part~A, we prove that extension complexity is strictly non-additive even within the fundamental class of full-dimensional $0/1$-polytopes. Combining a bipartite sign-flipped totally unimodular (TU) unary lifting $Q_{01}(L)$, an inductive Property~($\ast$) cube-wedge transfer theorem, explicit $\{0,1\}$ extreme-point realizations of Liu's $39$-column slack family $S(L)$, and a sharpened $\ell_1$-norm version of Liu's Proposition~9 featuring a block-splitting Claim~3 covering all integers $L \ge 8000$, we construct an explicit full-dimensional $0/1$-polytope $P_{01}(L) \subseteq \R^{138L+336}$ with $184L+488$ irredundant facets such that $\xc(P_{01}(L)) = 184L + 478$ whereas $\xc(P_{01}(L) \times P_{01}(L)) = 368L + 955 = 2\,\xc(P_{01}(L)) - 1$. Instantiating $L = 8000$ yields a concrete counterexample in $\R^{1,104,336}$ ($\xc = 1{,}472{,}478$, Cartesian square $2{,}944{,}955$). Via unit-cube prism invariance, strict non-additivity holds in \emph{every} ambient dimension $N \ge 1{,}104{,}336$, and iterated Cartesian powers give $\xc(P_{01}(L)^n) \le n\,\xc(P_{01}(L)) - \lfloor n/2 \rfloor$ and strictly smaller asymptotic extension complexity $\xc^\infty(P_{01}(L)) \le \xc(P_{01}(L)) - 1/2 < \xc(P_{01}(L))$.
+
+In Part~B, we introduce the minimax zero-density parameter $\beta(M)$ of a nonnegative matrix $M$ and prove via a factor-support survival trichotomy that $\rkplus(A \otimesone B) = \rkplus(A) + \rkplus(B)$ whenever $\beta(A) + \beta(B) \ge 1$. This yields Cartesian-product additivity $\xc(P \times Q) = \xc(P) + \xc(Q)$ and polar dual free-sum additivity $\xc(Q_1 \oplus Q_2) = \xc(Q_1) + \xc(Q_2)$ across non-pyramidal polytopes---including hypercubes, cross-polytopes, balanced hypersimplices $\Delta(2k,k)$, antipodally facet-covered polytopes, facet-covered bipyramids ($\beta(\bipyr(\Delta_2)) = 2/3$), and Liu's matrices $W_2(\Lambda)$, $M_{(2,n)}$, and Property-($\ast$) wedged $U_n$ ($\beta = 1/2$)---directly complementing the pyramid criterion of Tiwary, Weltge, and Zenklusen~\cite{TWZ2017}. Conversely, we prove the sharp boundaries $\beta(\text{hexagon}) = 1/3$ and $\beta^{\mathrm{box}}(\Delta(n,k)) = \min(k, n-k)/n$, yielding parameterized lower bounds such as $\xc(\Delta(5,2)^2) \ge 15$ when $\rkplus = 9$. Every theorem is formally verified in Lean~4.36.0 + Mathlib4 ($8{,}180$ module lines, $296$ total \texttt{theorem}/\texttt{lemma} declarations with barrel, $27$ audited principal theorems, zero \texttt{sorry}s, standard axioms only) alongside an exact rational/symbolic Python suite.
+\end{abstract}
+
+\section{Introduction}
+
+For a convex polytope $P \subseteq \R^d$, the \emph{extension complexity} $\xc(P)$ is the minimum number of facets of any polyhedron $Q \subseteq \R^e$ admitting a linear projection onto $P$. By Yannakakis's theorem~\cite{Yannakakis1991}, whenever $P$ has a non-trivial slack matrix $S_P$, $\xc(P) = \rkplus(S_P)$, the nonnegative rank of $S_P$. Under Cartesian products, $S_{P \times Q} = S_P \otimesone S_Q$ concatenates the facet rows while indexing columns by pairs of vertices, immediately yielding $\xc(P \times Q) \le \xc(P) + \xc(Q)$. Whether strict subadditivity $\xc(P \times Q) < \xc(P) + \xc(Q)$ can happen was open until recent breakthroughs: Liu~\cite{Liu2026} constructed general rational polytopes exhibiting arbitrarily large savings on pairs $U_n \times V_n$ and unit-saving counterexamples on Cartesian squares $P(L) \times P(L)$ (with $L \approx 10^6$), and Shitov~\cite{Shitov2026} independently gave a $59$-dimensional rational counterexample using $H$-representation lifting.
+
+However, neither Liu~\cite{Liu2026} nor Shitov~\cite{Shitov2026} constructed counterexamples with $\{0,1\}$ vertices---the canonical class of \emph{$0/1$-polytopes} underlying combinatorial optimization. Both Liu's continuous $L$-scaled graph realization and wedge lifting rely on fractional vertex coordinates. Liu~\cite[Section~7.3, Question~3]{Liu2026} therefore posed two open problems:
+\begin{itemize}[leftmargin=2em]
+  \item \textbf{Question~3 (Part~A):} Do there exist $0/1$-polytopes $P_1, P_2$ such that $\xc(P_1 \times P_2) < \xc(P_1) + \xc(P_2)$?
+  \item \textbf{Question~3 (Part~B):} Which structured polytope families (such as $0/1$-polytopes, matroid polytopes, or symmetric polytopes) satisfy exact additivity $\xc(P \times Q) = \xc(P) + \xc(Q)$?
+\end{itemize}
+In related literature, Grande, Padrol, and Sanyal~\cite{GPS2018} established $\xc(\Delta_{2k,k}) = 4k$ for single copies of balanced hypersimplices ($k \ge 3$), Aprile et al.~\cite{Aprile2021} investigated slack matrices, $k$-products, and $2$-level polytopes, and Tiwary, Weltge, and Zenklusen~\cite{TWZ2017} showed that $\xc(P \times Q) = \xc(P) + \xc(Q)$ whenever at least one factor $P$ is a pyramid.
+
+\subsection{Main Results}
+
+We resolve Question~3 (Part~A) affirmatively (i.e.\ negatively for additivity) across all ambient dimensions $N \ge 1{,}104{,}336$ and asymptotic Cartesian powers, and develop a zero-density criterion addressing Part~B. Table~\ref{tab:summary} summarizes the main quantitative results.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Summary of main theorems, exact constants, and Lean~4 / Python verification.}
+\label{tab:summary}
+\begin{tabular}{@{}p{2.4cm}p{4.3cm}p{6.5cm}l@{}}
+\toprule
+Result & Mathematical Statement & Key Thresholds / Values & Verification \\
+\midrule
+Theorem~\ref{thm:A1} & Bipartite TU $0/1$ cube-wedge & $\xc(\widehat{P})=\rkplus(M_I)+2k$, $\xc(\widehat{P}^2)=\rkplus(M_I^{\otimesone 2})+4k$ & Lean~4 + Py \\
+Theorem~\ref{thm:A2} & Exact ranks of $M_{01}(L)$, $M_{01}(L)^{\otimesone 2}$ & $\rkplus=14$, $\rkplus^{\otimesone 2}=27$ for $\forall L \ge 8000$ & Lean~4 + Py \\
+Theorem~\ref{thm:A3} & Full-dim $0/1$ non-additivity & $\dim=138L{+}336$, $\xc=184L{+}478$, $\delta=1$ ($\forall L\ge 8000$) & Lean~4 + Py \\
+Concrete $L{=}8000$ & $P_{01}(8000) \subseteq \R^{1,104,336}$ & $1{,}472{,}488$ facets, $\xc=1{,}472{,}478$, $\xc^2=2{,}944{,}955$ & Lean~4 + Py \\
+Corollary~\ref{cor:A3-dim} & Every dimension $N \ge N_0$ & $N_0 = 1{,}104{,}336$, $\xc(P^2) = 2\,\xc(P)-1$ & Lean~4 + Py \\
+Corollary~\ref{cor:A3-pow} & Iterated Cartesian powers & $\xc(P^n) \le n\,\xc(P)-\lfloor n/2\rfloor$; $\xc^\infty \le \xc - 1/2$ & Lean~4 + Py \\
+Theorem~\ref{thm:B1a} & Zero-density additivity & $\beta(A)+\beta(B)\ge 1 \Rightarrow \rkplus(A\otimesone B)=\rkplus(A)+\rkplus(B)$ & Lean~4 + LP \\
+Theorem~\ref{thm:B1b} & Parameterized subadditivity & $A+\frac{\beta_B}{1-\beta_A}B$, $\frac{A+B}{2-\beta_A-\beta_B}$; $\Delta(5,2)^2 \ge 15$ & Lean~4 + LP \\
+Dual Free Sum & Polar free-sum additivity & $\beta_1+\beta_2 \ge 1 \Rightarrow \xc(Q_1 \oplus Q_2)=\xc(Q_1)+\xc(Q_2)$ & Lean~4 \\
+Theorem~\ref{thm:B2} & Geometric classes \& Liu $W_2$ & $\beta\ge 1/2$ (cubes, $\Delta_{2k,k}$, bipyramids, $W_2$); hex $1/3$ & Lean~4 + LP \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Bipartite TU Binary Cube-Wedge Transfer --- Theorem~A1]\label{thm:A1}
+Let $S$ be any bipartite $[0,1]$-box specification with $D_0$ binary coordinates and pivot-eliminated full-dimensional model $Q_{01}^{\mathrm{full}} \subseteq \R^{D_{\mathrm{full}}}$ defined by $I$ edge rows and $k = 2D_0$ box bounds. Assume $Q_{01}^{\mathrm{full}}$ has strict interior and every edge row admits a single-tight point witness $u^{(r)} \in Q_{01}^{\mathrm{full}}$ (tight on row $r$ and strictly slack on every row $i' \neq r$). Let $\widehat{Q_{01}^{\mathrm{full}}} \subseteq \{0,1\}^{D_{\mathrm{full}} + k}$ be the $k$-fold cube-wedged lift appending one binary slack variable per box inequality. Then $\widehat{Q_{01}^{\mathrm{full}}}$ is a full-dimensional $0/1$-polytope with $I + 2k$ irredundant facets, edge slack matrix $M_I$, and
+\[
+  \xc(\widehat{Q_{01}^{\mathrm{full}}}) = \rkplus(M_I) + 2k,
+  \qquad
+  \xc(\widehat{Q_{01}^{\mathrm{full}}} \times \widehat{Q_{01}^{\mathrm{full}}}) = \rkplus(M_I \otimesone M_I) + 4k.
+\]
+\end{theorem}
+
+\begin{theorem}[Liu Graph Realization \& Exact Nonnegative Ranks --- Theorem~A2]\label{thm:A2}
+Specializing Theorem~\ref{thm:A1} to Liu's $12$-vertex, $24$-edge bipartite graph $G$ yields a bipartite TU $0/1$ model $\mathrm{liuSpec}(L)$ with $D_0 = 46L+116$, $D_{\mathrm{full}} = 46L+104$, and edge slack matrix $M_{01}(L)$ realizing every column of Liu's $24 \times 39$ matrix $S(L)$ as a unary $\{0,1\}^{D_0}$ extreme point. For all $L \ge 2$, all $184L+488$ facets of $P_{01}(L) := \widehat{Q_{01}^{\mathrm{full}}(L)}$ are irredundant, and for all $L \ge 8000$,
+\[
+  \rkplus(M_{01}(L)) = 14
+  \qquad\text{and}\qquad
+  \rkplus(M_{01}(L) \otimesone M_{01}(L)) = 27.
+\]
+\end{theorem}
+
+\begin{theorem}[Main $0/1$ Non-Additivity Theorem --- Theorem~A3]\label{thm:A3}
+For every integer $L \ge 8000$, $P_{01}(L) \subseteq \R^{138L + 336}$ is a full-dimensional $0/1$-polytope with $184L + 488$ irredundant facets satisfying
+\[
+  \xc(P_{01}(L)) = 184L + 478,
+  \qquad
+  \xc(P_{01}(L) \times P_{01}(L)) = 368L + 955 = 2\,\xc(P_{01}(L)) - 1 < 2\,\xc(P_{01}(L)).
+\]
+At $L = 8000$, $P_{01}(8000) \subseteq \R^{1,104,336}$ has $1{,}472{,}488$ facets, $\xc(P_{01}(8000)) = 1{,}472{,}478$, \allowbreak and $\xc(P_{01}(8000) \times P_{01}(8000)) = 2{,}944{,}955$.
+\end{theorem}
+
+\begin{corollary}[Every High Ambient Dimension --- Corollary~A3a]\label{cor:A3-dim}
+For \emph{every} integer $N \ge 1{,}104{,}336$, the $[0,1]$-prism lift $P := P_{01}(8000) \times [0,1]^{N - 1{,}104{,}336} \subseteq \R^N$ is a full-dimensional $0/1$-polytope with $1{,}472{,}488 + 2(N - 1{,}104{,}336)$ irredundant facets satisfying $\xc(P) = 1{,}472{,}478 + 2(N - 1{,}104{,}336)$ and $\xc(P \times P) = 2\,\xc(P) - 1 < 2\,\xc(P)$.
+\end{corollary}
+
+\begin{corollary}[Iterated Powers and Asymptotic Separation --- Corollary~A3b]\label{cor:A3-pow}
+For every $L \ge 8000$ and $n \ge 2$, the $n$-fold Cartesian power $P_{01}(L)^n \subseteq \R^{n(138L+336)}$ is full-dimensional $0/1$ with every facet single-tight and satisfies
+\[
+  \xc(P_{01}(L)^n) \le n\,\xc(P_{01}(L)) - \lfloor n/2 \rfloor.
+\]
+Hence, for every $m \ge 1$, $\frac{\xc(P_{01}(L)^{2m})}{2m\,\xc(P_{01}(L))} \le 1 - \frac{1}{2\,\xc(P_{01}(L))} < 1$, whence the asymptotic complexity $\xc^\infty(P_{01}(L)) := \lim_{n \to \infty} \xc(P_{01}(L)^n)/n$ obeys $\xc^\infty(P_{01}(L)) \le \xc(P_{01}(L)) - 1/2 < \xc(P_{01}(L))$.
+\end{corollary}
+
+For Part~B, define the \emph{zero-density} of a nonnegative matrix $M \in \R_{\ge 0}^{R \times C}$ (having at least one nonzero entry) by
+\[
+  \beta(M) := \sup_{\mu \in \Delta(C)} \min_{i:\, M_i \neq 0} \sum_{j:\, M_{ij} = 0} \mu_j,
+\]
+and set $\beta(P) := \beta(S_P)$ for a polytope $P$.
+
+\begin{theorem}[Zero-Density Additivity --- Theorem~B1(a) \& Dual Free Sums]\label{thm:B1a}
+Let $A \in \R_{\ge 0}^{R_1 \times C_1}$ and $B \in \R_{\ge 0}^{R_2 \times C_2}$ have nonempty column sets and obey $\beta(A) + \beta(B) \ge 1$. Then
+\[
+  \rkplus(A \otimesone B) = \rkplus(A) + \rkplus(B).
+\]
+Consequently, for non-degenerate polytopes $P, Q$ with $\beta(P) + \beta(Q) \ge 1$, $\xc(P \times Q) = \xc(P) + \xc(Q)$, and for polar duals $Q_1, Q_2$ with slack transposes $S_{Q_r} = S_{P_r}^T$, free-sum complexity is additive: $\xc(Q_1 \oplus Q_2) = \xc(Q_1) + \xc(Q_2)$.
+\end{theorem}
+
+\begin{theorem}[Parameterized Subadditivity Lower Bounds --- Theorem~B1(b)]\label{thm:B1b}
+Let $A, B$ be nonzero nonnegative matrices with $\beta(A) < 1$, $\beta(B) < 1$, and $\beta(A) + \beta(B) \le 1$. Then
+\begin{align*}
+  \rkplus(A \otimesone B) &\ge \rkplus(A) + \frac{\beta(B)}{1 - \beta(A)}\,\rkplus(B), \\
+  \rkplus(A \otimesone B) &\ge \frac{\beta(A)}{1 - \beta(B)}\,\rkplus(A) + \rkplus(B), \\
+  \rkplus(A \otimesone B) &\ge \frac{\rkplus(A) + \rkplus(B)}{2 - \beta(A) - \beta(B)}.
+\end{align*}
+Moreover, $\beta(A \otimesone B) = \min(\beta(A), \beta(B))$.
+\end{theorem}
+
+\begin{theorem}[Geometric Classifications \& Liu's $W_2(\Lambda) / M_{(2,n)} / U_n$ --- Theorem~B2]\label{thm:B2}
+\leavevmode
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+  \item Every antipodally facet-covered polytope (in which every facet vanishes on at least one of each paired antipode $\{v, \bar{v}\}$) satisfies $\beta(P) \ge 1/2$. In particular, hypercubes $[0,1]^d$, cross-polytopes $\diamond_d$, and balanced hypersimplices $\Delta(2k, k)$ satisfy $\beta = 1/2$, hence are $\beta$-additive with themselves and with one another.
+  \item For hypersimplices $\Delta(n, k)$ ($1 \le k < n$), the standard $2n$-box slack matrix $S^{\mathrm{box}}_{\Delta(n,k)}$ satisfies $\beta(S^{\mathrm{box}}_{\Delta(n,k)}) = \frac{\min(k, n-k)}{n}$ (which equals the minimal facet slack $\beta(\Delta(n,k))$ for $2 \le k \le n - 2$, while for $k \in \{1, n-1\}$ half of the $2n$ box inequalities are redundant and the minimal simplex has $\beta(\Delta_{n-1}) = \frac{n-1}{n}$). For $\Delta(5, 2)$ ($\beta = 2/5$), Theorem~\ref{thm:B1b} yields $\xc(\Delta(5,2)^2) \ge 15$ whenever $\rkplus(S_{\Delta(5,2)}) = 9$.
+  \item Every bipyramid whose facets each vanish on at least one of its two apices satisfies $\beta \ge 1/2$; $\bipyr(\Delta_2)$ reaches $\beta = 2/3 > 1/2$ via equatorial weights, whereas the centrally symmetric regular hexagon has $\beta = 1/3 < 1/2$ despite central symmetry.
+  \item For all $N \ge 1$, $\Lambda \ge 0$, and $n \ge 1$, Liu's matrix $W_2(\Lambda)$ and iterated $1$-product powers $M_{(2,n)} = W_2(\Lambda)^{\otimesone n}$ satisfy $\beta = 1/2$, whence $\rkplus(M_{(2,n)} \otimesone M_{(2,n)}) = 2\,\rkplus(M_{(2,n)})$. Likewise, any Property-($\ast$) $k$-wedged lift $U_n$ of $M_{(2,n)}$ satisfies $\rkplus(U_n \otimesone U_n) = 2\,\rkplus(U_n)$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Comparison with Prior Work}
+
+\begin{itemize}[leftmargin=2em]
+  \item \textbf{Liu~\cite{Liu2026} and Shitov~\cite{Shitov2026}:} Liu established non-additivity for rational polytopes with $L \approx 10^6$ via $\ell_\infty$ analysis and gave a separate proof of self-additivity for $U_n^2$, while Shitov built a $59$-dimensional rational example. Neither produces $\{0,1\}$ vertices. Our bipartite TU binary encoding eliminates fractional coordinates through unary prefix blocks, lowers the Proposition~9 threshold down to $L \ge 8000$ via an $\ell_1$ block-splitting proof, and embeds Liu's $W_2 / M_{(2,n)} / U_n$ self-additivity as a structural consequence of $\beta = 1/2$.
+  \item \textbf{Grande--Padrol--Sanyal~\cite{GPS2018} and Aprile et al.~\cite{Aprile2021}:} Our classification $\beta(\Delta(2k,k)) = 1/2$ pairs with GPS's $\xc(\Delta(2k,k)) = 4k$ ($k \ge 3$) to lock additivity for Cartesian products of balanced hypersimplices, while proving that unbalanced hypersimplices fall strictly below $\beta = 1/2$ and thus lie outside the threshold of Theorem~\ref{thm:B1a}.
+  \item \textbf{Complementarity with Tiwary--Weltge--Zenklusen~\cite{TWZ2017}:} TWZ proves $\xc(P \times Q) = \xc(P) + \xc(Q)$ whenever $P$ is a \emph{pyramid} and $Q$ is \emph{arbitrary}---including regimes with $\beta(P) + \beta(Q) < 1$ (for example, a pentagonal pyramid with $\beta = 5/8$ paired with the regular hexagon $\beta = 1/3$, where $5/8 + 1/3 = 23/24 < 1$, or a $k$-gon pyramid with $\beta = \frac{k}{2k-2}$ for sufficiently large $k$ paired with $P_{01}(L)$, which obeys $\beta < 1/2$ by Theorems~\ref{thm:A3} and~\ref{thm:B1a}). Conversely, hypercubes, cross-polytopes, balanced hypersimplices, bipyramids, and Liu's $U_n$ are non-pyramids inaccessible to TWZ yet directly covered by Theorem~\ref{thm:B1a}. Thus Theorem~\ref{thm:B1a} and TWZ close largely disjoint geometric regimes.
+\end{itemize}
+
+\section{Preliminaries}\label{sec:prelim}
+
+A \emph{polytope representation} $P = (A, b, V)$ in $\R^d$ with $I$ inequalities and $V \ge 1$ vertices $v^{(0)}, \dots, v^{(V-1)} \in \R^d$ satisfies $P_{\mathrm{set}} := \{x \in \R^d : Ax \le b\} = \conv\{v^{(0)}, \dots, v^{(V-1)}\}$. Its \emph{slack matrix} is $S_P \in \R_{\ge 0}^{I \times V}$ with $(S_P)_{i,c} := b_i - \langle A_i, v^{(c)} \rangle \ge 0$. A \emph{nonnegative factorization} of size $r$ of $M \in \R_{\ge 0}^{R \times C}$ is a pair $U \in \R_{\ge 0}^{r \times R}$, $V \in \R_{\ge 0}^{r \times C}$ such that $M_{i,j} = \sum_{k=1}^r U_{k,i} V_{k,j}$; the \emph{nonnegative rank} $\rkplus(M)$ is the minimal $r \in \N$.
+
+An \emph{extended formulation} of size $r$ is a linear projection $\pi(Q) = P$ of $Q = \{y \in \R^e : Cy \le d\} \cap \{Ey = f\}$ having $r$ inequalities. Using Fourier--Motzkin elimination and affine Farkas duality (explicitly formalized in \texttt{ProductNonnegRank.lean}), one recovers Yannakakis's characterization~\cite{Yannakakis1991} and Cartesian product block form:
+
+\begin{lemma}[Yannakakis Characterization \& $1$-Product]\label{lem:yannakakis}
+If $P$ has at least two distinct vertices or every defining row tight at some vertex, then $\xc(P) = \rkplus(S_P)$. Moreover, if $P \subseteq \R^{d_1}$ and $Q \subseteq \R^{d_2}$ satisfy this non-degeneracy hypothesis, their Cartesian product $P \times Q \subseteq \R^{d_1+d_2}$ has slack matrix
+\[
+  (S_P \otimesone S_Q)_{i, (c_1, c_2)} = \begin{cases}
+    (S_P)_{i, c_1} & i \in I_P, \\
+    (S_Q)_{i, c_2} & i \in I_Q,
+  \end{cases}
+\]
+so $\xc(P \times Q) = \rkplus(S_P \otimesone S_Q)$.
+\end{lemma}
+
+\begin{lemma}[Unit-Cube Prism Invariance]\label{lem:prism}
+Let $P \subseteq \R^d$ have every defining inequality tight at some vertex ($0$ in each row of $S_P$). For every $m \ge 0$, $P \times [0,1]^m \subseteq \R^{d+m}$ preserves $\{0,1\}$ vertices, strict interior, and single-tight facet witnesses, with
+\[
+  \xc(P \times [0,1]^m) = \xc(P) + 2m,
+  \qquad
+  \xc((P \times [0,1]^m)^2) = \xc(P \times P) + 4m.
+\]
+\end{lemma}
+\begin{proof}
+Multiplying $P$ by $[0,1]$ takes the $1$-product $S_P \otimesone I_2$, where $I_2 = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$. Appending two orthogonal factors adds $+2$ to any factorization of $S_P$; conversely, in any minimal rank-$r$ factorization of $M \otimesone I_2$, let $K_0 = \{k : U_{k, r_0} > 0\}$ and $K_1 = \{k : U_{k, r_1} > 0\}$ support the two rows of $I_2$. Since $(I_2)_{0,0} = (I_2)_{1,1} = 0$ and $(I_2)_{0,1} = (I_2)_{1,0} = 1$, every $k \in K_0$ vanishes on columns $(c, 0)$ and every $k \in K_1$ vanishes on columns $(c, 1)$, making $K_0, K_1$ disjoint nonempty sets. If $|K_0| \ge 2$ (resp.\ $|K_1| \ge 2$), dropping $K_0$ on columns $(c,0)$ (resp.\ $K_1$ on $(c,1)$) recovers $M$ of rank $\le r - 2$. If $|K_0| = |K_1| = 1$, the lone factor $k_0 \in K_0$ must be strictly positive on $(c, 1)$ for every column $c$, forcing $U_{k_0, i} = 0$ on every row $i$ of $M$ because each row of $M$ vanishes somewhere; dropping $K_0 \cup K_1$ on $(c, 1)$ recovers $M$ of rank $r - 2$. Induction on $m$ handles both $P \times [0,1]^m$ and $(P \times [0,1]^m)^2$.
+\end{proof}
+
+\section{Bipartite TU Binary Lifting and Cube-Wedge Transfer}\label{sec:tu-wedge}
+
+To realize bounded integer-slope polyhedra inside $\{0,1\}^N$ without sacrificing combinatorial slack structure, we encode free node potentials inside unary $0/1$ blocks grouped by bipartite parity.
+
+\begin{definition}[Bipartite Binary Specification]\label{def:bspec}
+A \emph{bipartite binary specification} $S = (n_U, r_C, I, K_z, K_w^{\mathrm{rem}}, \allowbreak \sigma_{\mathrm{odd}}, \mathrm{eq}, \mathrm{ub})$ has $n_U$ node blocks of width $K_z$ partitioned by parity $\sigma_{\mathrm{odd}} : [n_U] \to \{\mathrm{false}, \mathrm{true}\}$, together with $r_C$ auxiliary opposite-pair blocks of width $K_w := K_w^{\mathrm{rem}} + 1$, giving total coordinate count $D_0 := n_U K_z + r_C K_w$. Writing $Z_u(x) := \sum_{s=0}^{K_z-1} x_{z(u,s)}$ and $W_p(x) := \sum_{s=0}^{K_w-1} x_{w(p,s)}$, the polyhedron $Q_{01}(S) \subseteq [0,1]^{D_0}$ consists of all $x \in [0,1]^{D_0}$ satisfying
+\begin{align*}
+  Z_{\mathrm{eq}_{\mathrm{even}}(p)}(x) + Z_{\mathrm{eq}_{\mathrm{odd}}(p)}(x) - W_p(x) &= b^{\mathrm{eq}}_p && (p \in [r_C]), \\
+  Z_{\mathrm{ub}_{\mathrm{even}}(e)}(x) + Z_{\mathrm{ub}_{\mathrm{odd}}(e)}(x) &\ge b^{\mathrm{ub}}_e && (e \in [I]),
+\end{align*}
+where every $\mathrm{eq}_{\mathrm{even}}(p), \mathrm{ub}_{\mathrm{even}}(e)$ has even parity while every present $\mathrm{eq}_{\mathrm{odd}}(p), \mathrm{ub}_{\mathrm{odd}}(e) \in [n_U] \cup \{\bot\}$ has odd parity (with $\bot$ omitted).
+\end{definition}
+
+\begin{proposition}[TU Binary Extremality and Pivot Elimination to $Q_{01}^{\mathrm{full}}$]\label{prop:tu}
+Assume $Q_{01}(S) \cap \{0,1\}^{D_0} \neq \emptyset$. Eliminating the final coordinate $w_{p, K_w-1}$ of each $W_p$ block via
+\[
+  w_{p, K_w-1}(u) = Z_{\mathrm{eq}_{\mathrm{even}}(p)}(u) + Z_{\mathrm{eq}_{\mathrm{odd}}(p)}(u) - b^{\mathrm{eq}}_p - \sum_{s=0}^{K_w^{\mathrm{rem}}-1} w_{p, s}(u)
+\]
+maps $Q_{01}(S)$ linearly onto a polytope $Q_{01}^{\mathrm{full}}(S) \subseteq \R^{D_{\mathrm{full}}}$ ($D_{\mathrm{full}} = D_0 - r_C = n_U K_z + r_C K_w^{\mathrm{rem}}$) bounded by $I$ edge inequalities and $2D_0$ affine unit-box inequalities $0 \le \mathrm{lift}_r(u) \le 1$, such that every vertex of $Q_{01}^{\mathrm{full}}(S)$ lies in $\{0,1\}^{D_{\mathrm{full}}}$ and $Q_{01}^{\mathrm{full}}(S) = \conv(Q_{01}^{\mathrm{full}}(S) \cap \{0,1\}^{D_{\mathrm{full}}})$. Whenever $Q_{01}^{\mathrm{full}}(S)$ additionally admits a strict interior point ($Ax^{\mathrm{int}} < b$), it is full-dimensional ($\dim = D_{\mathrm{full}}$).
+\end{proposition}
+\begin{proof}
+Suppose $x \in Q_{01}(S) \setminus \{0,1\}^{D_0}$ has at least one fractional entry $x_r \in (0, 1)$. Let $F_z := \{u \in [n_U] : \exists s,\, x_{z(u,s)} \in (0,1)\}$ be the set of node blocks containing a fractional coordinate.
+\begin{enumerate}[label=\textbf{Case~\arabic*:},leftmargin=4.2em]
+  \item If there is a block $u \in F_z$ (or $F_z = \emptyset$, a block $W_p$) whose sum $Z_u(x) \in \Z$ (resp.\ $W_p(x) \in \Z$) is an integer, then that single block must contain at least two distinct fractional coordinates $s_1 \neq s_2$. Perturbing $x \pm \epsilon(e_{s_1} - e_{s_2})$ leaves all block sums $Z_{u'}$ and $W_{p'}$ invariant, so $x \pm \epsilon(e_{s_1} - e_{s_2}) \in Q_{01}(S)$ for small $\epsilon > 0$; thus $x$ is not an extreme point.
+  \item Otherwise, $F_z \neq \emptyset$ and every $u \in F_z$ has non-integral block sum $Z_u(x) \notin \Z$. Pick one fractional coordinate $s_u$ in each $u \in F_z$ and set $d_{z(u, s_u)} := -1$ if $\sigma_{\mathrm{odd}}(u) = \mathrm{true}$ and $+1$ otherwise (with $0$ on all other $z$-coordinates). For every equality row $p \in [r_C]$, define $\mathrm{oddFrac}(p)$ to hold iff $\mathrm{eq}_{\mathrm{odd}}(p) = \mathrm{some}\,u$ with $u \in F_z$. Whenever $\mathrm{eq}_{\mathrm{even}}(p) \in F_z$ and $\mathrm{oddFrac}(p)$ have opposite truth values, the integer right-hand side $b^{\mathrm{eq}}_p \in \Z$ forces $W_p(x) = Z_{\mathrm{eq}_{\mathrm{even}}(p)}(x) + Z_{\mathrm{eq}_{\mathrm{odd}}(p)}(x) - b^{\mathrm{eq}}_p \notin \Z$, so $W_p$ contains a fractional coordinate $s_w$; set $d_{w(p, s_w)} := +1$ if $\mathrm{eq}_{\mathrm{even}}(p) \in F_z$ and $-1$ otherwise (and $0$ elsewhere).
+\end{enumerate}
+By parity, $Z_u(d) = \pm \mathbf{1}[u \in F_z]$ cancels on every equality row ($+1 - 1 = 0$ when both endpoints are in $F_z$, absorbed into $W_p(d)$ when exactly one is in $F_z$), keeping all $r_C$ equalities identically satisfied along $x \pm \epsilon d$. Likewise, on any edge row $e \in [I]$: if zero or both endpoints lie in $F_z$, then $Z_{\mathrm{even}}(d) + Z_{\mathrm{odd}}(d) = 0$; if exactly one endpoint lies in $F_z$, then $Z_{\mathrm{even}}(x) + Z_{\mathrm{odd}}(x) \notin \Z$ cannot equal the integer $b^{\mathrm{ub}}_e$, so the edge inequality holds strictly at $x$ with positive slack and $Z_{\mathrm{even}}(d) + Z_{\mathrm{odd}}(d) \in [-2, 2]$. Since $d \neq 0$ only touches fractional coordinates in $(0,1)$, $x \pm \epsilon d \in Q_{01}(S)$ for sufficiently small $\epsilon > 0$. Thus $\mathrm{ext}(Q_{01}(S)) = Q_{01}(S) \cap \{0,1\}^{D_0}$. As $\mathrm{proj}_{\mathrm{full}} : \R^{D_0} \to \R^{D_{\mathrm{full}}}$ and its affine inverse $\mathrm{lift} : \R^{D_{\mathrm{full}}} \to \R^{D_0}$ identify $Q_{01}(S)$ and $Q_{01}^{\mathrm{full}}(S)$ affinely while projecting every binary vector to $\{0,1\}^{D_{\mathrm{full}}}$, every extreme point of $Q_{01}^{\mathrm{full}}(S)$ is binary, and strict interiority gives an open ball inside $Q_{01}^{\mathrm{full}}(S)$, forcing full dimension $D_{\mathrm{full}}$.
+\end{proof}
+
+Next, we decouple the $k = 2D_0$ box rows from the edge rows by $k$-fold cube-wedging.
+
+\begin{definition}[$k$-Fold Cube-Wedged Lift]\label{def:wedge}
+Let $P = (A, b, V) \subseteq \R^d$ have $I + k$ inequalities indexed by $[I] \sqcup [k]$, with wedge slacks $\sigma_f(u) := b_{I+f} - \langle A_{I+f}, u \rangle \ge 0$ for $u \in P_{\mathrm{set}}$. Its \emph{$k$-fold cube-wedged lift} $\widehat{P} \subseteq \R^{d+k}$ is the polytope of pairs $(u, \zeta) \in \R^d \times \R^k$ satisfying
+\[
+  \langle A_r, u \rangle \le b_r \;\;(r \in [I]),
+  \qquad
+  0 \le \zeta_f \;\;(f \in [k]),
+  \qquad
+  \langle A_{I+f}, u \rangle + \zeta_f \le b_{I+f} \;\;(f \in [k]).
+\]
+\end{definition}
+
+\begin{lemma}[Geometry, Witnesses, and Property~($\ast$) of $\widehat{P}$]\label{lem:wedge-geom}
+Suppose $P \subseteq \R^d$ has a strict interior point $x^{\mathrm{int}}$ ($Ax^{\mathrm{int}} < b$) and every edge row $r \in [I]$ admits a single-tight point witness $u^{(r)} \in P_{\mathrm{set}}$ ($\langle A_r, u^{(r)} \rangle = b_r$ and $\langle A_{i'}, u^{(r)} \rangle < b_{i'}$ for all $i' \neq r$). Then:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item The vertex set of $\widehat{P}$ is $\{(v, \zeta) : v \in \mathrm{verts}(P),\; \zeta_f \in \{0, \sigma_f(v)\}\}$. Hence, if $P$ is $0/1$ and $\sigma_f(v) \in \{0,1\}$ on vertices of $P$, then $\widehat{P} \subseteq \{0,1\}^{d+k}$ is also $0/1$.
+  \item Taking $\zeta^{\mathrm{int}}_f := \frac{1}{2}\sigma_f(x^{\mathrm{int}}) > 0$ makes $(x^{\mathrm{int}}, \zeta^{\mathrm{int}})$ strictly interior to $\widehat{P}$, so $\dim(\widehat{P}) = d + k$.
+  \item Every one of the $I + 2k$ facets of $\widehat{P}$ admits a single-tight point witness: for each edge row $r \in [I]$, choose $(u^{(r)}, \zeta^{(r)})$ with $\zeta^{(r)}_f = \frac{1}{2}\sigma_f(u^{(r)}) > 0$ ($\forall f$); for lower wedge row $2f$, use $(x^{\mathrm{int}}, \zeta')$ with $\zeta'_f = 0$ and $\zeta'_{f'} = \frac{1}{2}\sigma_{f'}(x^{\mathrm{int}})$ ($f' \neq f$); for upper wedge row $2f+1$, use $\zeta'_f = \sigma_f(x^{\mathrm{int}})$. Consequently all $I + 2k$ facets are pairwise distinct and irredundant.
+  \item (\textbf{Coordinate-wise Property~($\ast$)}) For every edge row $r \in [I]$ and every \emph{fixed} wedge index $f \in [k]$, there exists a vertex $v^{(r,f)} \in \mathrm{verts}(P)$ satisfying $(M_I)_{r, v^{(r,f)}} = 0$ and $\sigma_f(v^{(r,f)}) > 0$ (note that on $0/1$ box polytopes no single $0/1$ vertex satisfies $\sigma_f > 0$ for all $f$ simultaneously; extraction from the fractional witness $u^{(r)}$ is essential).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For each $(u, \zeta) \in \widehat{P}$, $0 \le \zeta_f \le \sigma_f(u)$ independently for all $f \in [k]$. Expanding $u = \sum_v \lambda_v v$ as a convex combination of vertices of $P$, affine linearity of $\sigma_f$ gives $0 \le \zeta_f \le \sum_v \lambda_v \sigma_f(v)$, so $(u, \zeta)$ is a convex combination of $\{(v, \zeta^{(v)}) : \zeta^{(v)}_f \in \{0, \sigma_f(v)\}\}$. Strict interiority and single-tight point witnesses follow immediately by checking the slack of every inequality at the stated choices. Moreover, if $w \in \widehat{P}_{\mathrm{set}}$ is single-tight on facet $i$ and $w^{\mathrm{int}}$ is strictly interior, then $w_{\mathrm{out}} := w + (w - w^{\mathrm{int}})$ violates only facet $i$ while keeping every $i' \neq i$ strictly satisfied after rescaling $\epsilon(w - w^{\mathrm{int}})$ with $\epsilon \in (0, 1]$ small enough that $\epsilon(\langle A_{i'}, w - w^{\mathrm{int}}\rangle) < b_{i'} - \langle A_{i'}, w\rangle$ on all $i' \neq i$; hence every facet is irredundant and has a distinct face set.
+
+For~(d), expand $u^{(r)} = \sum_{v \in \mathrm{verts}(P)} \lambda_v v$ ($\lambda_v \ge 0$, $\sum_v \lambda_v = 1$). Because $0 = b_r - \langle A_r, u^{(r)} \rangle = \sum_v \lambda_v (M_I)_{r, v}$ and every term is nonnegative, $(M_I)_{r, v} = 0$ for every vertex $v$ with $\lambda_v > 0$. Meanwhile, since row $r \neq I + f$, $0 < \sigma_f(u^{(r)}) = \sum_{v} \lambda_v \sigma_f(v)$, so at least one vertex $v^{(r,f)}$ with $\lambda_{v^{(r,f)}} > 0$ must satisfy $\sigma_f(v^{(r,f)}) > 0$, yielding $(M_I)_{r, v^{(r,f)}} = 0$ and $\sigma_f(v^{(r,f)}) > 0$.
+\end{proof}
+
+We now prove the key inductive rank-shift lemma powering Theorem~\ref{thm:A1}. Given a nonnegative matrix $S \in \R_{\ge 0}^{R \times C}$ and nonnegative vector $\sigma : C \to \R_{\ge 0}$, define the \emph{single-step wedge matrix} $W(S, \sigma) \in \R_{\ge 0}^{(R \sqcup \{0,1\}) \times (C \times \{0,1\})}$ by
+\[
+  W(S, \sigma)_{r, (c, b)} = S_{r, c},
+  \qquad
+  W(S, \sigma)_{b', (c, b)} = \begin{cases} \sigma_c & b' = b, \\ 0 & b' \neq b. \end{cases}
+\]
+
+\begin{lemma}[Property~($\ast$) Inductive Rank Step]\label{lem:wedge-step}
+Assume $\sigma_{c_0} > 0$ for some $c_0 \in C$, and Property~($\ast$) holds: for every $r \in R$, there exists $c_r \in C$ with $S_{r, c_r} = 0$ and $\sigma_{c_r} > 0$. Then $\rkplus(W(S, \sigma)) = \rkplus(S) + 2$.
+\end{lemma}
+\begin{proof}
+The upper bound $\rkplus(W(S, \sigma)) \le \rkplus(S) + 2$ follows immediately by extending any factorization of $S$ symmetrically to columns $(c,0)$ and $(c,1)$ and adding two rank-$1$ terms $e_{\mathrm{row}\,0} \otimes \sigma^{(0)}$ and $e_{\mathrm{row}\,1} \otimes \sigma^{(1)}$ where $\sigma^{(b')}_{(c, b)} = \sigma_c \mathbf{1}[b'=b]$.
+
+For the lower bound, let $(U, V)$ be a minimal nonnegative factorization of $W(S, \sigma)$ of size $r = \rkplus(W(S, \sigma))$. Define
+\[
+  K_+ := \{k \in [r] : U_{k, \mathrm{row}\,0} > 0\},
+  \qquad
+  K_- := \{k \in [r] : U_{k, \mathrm{row}\,1} > 0\}.
+\]
+In Definition~\ref{def:wedge}, row $0$ corresponds to lower wedge slack $\zeta_f$ vanishing on column $(c, 0)$, while row $1$ corresponds to upper wedge slack $\sigma_f(u) - \zeta_f$ vanishing on column $(c, 1)$. Thus for every $k \in K_+$ and all $c \in C$, $W_{0, (c, 0)} = 0 \implies V_{k, (c, 0)} = 0$; symmetrically, for every $k \in K_-$, $W_{1, (c, 1)} = 0 \implies V_{k, (c, 1)} = 0$. Minimality ensures every factor $k$ has nonzero $V_k$ somewhere, so $K_+ \cap K_- = \emptyset$. Also $W_{0, (c_0, 1)} = \sigma_{c_0} > 0$ and $W_{1, (c_0, 0)} = \sigma_{c_0} > 0$ give $|K_+| \ge 1$ and $|K_-| \ge 1$.
+\begin{itemize}[leftmargin=2em]
+  \item If $|K_+| \ge 2$, then restricting $(U, V)$ to $[r] \setminus K_+$ on rows $R$ and columns $\{(c, 0) : c \in C\}$ recovers $S$ identically (as $V_{k, (c,0)} = 0$ for $k \in K_+$), so $\rkplus(S) \le r - |K_+| \le r - 2$.
+  \item If $|K_-| \ge 2$, restricting $(U, V)$ to $[r] \setminus K_-$ on rows $R$ and columns $\{(c, 1) : c \in C\}$ gives $\rkplus(S) \le r - |K_-| \le r - 2$.
+  \item Otherwise $|K_+| = |K_-| = 1$, say $K_+ = \{k_+\}$. Because $k_+$ is the \emph{unique} factor with $U_{k, \mathrm{row}\,0} > 0$, for every $c$ with $\sigma_c > 0$ we have $U_{k_+, \mathrm{row}\,0} V_{k_+, (c,1)} = \sigma_c > 0$, forcing $V_{k_+, (c,1)} > 0$. By Property~($\ast$), each $r_0 \in R$ has a column $c_{r_0}$ with $S_{r_0, c_{r_0}} = 0$ and $\sigma_{c_{r_0}} > 0$; thus $0 = W_{r_0, (c_{r_0}, 1)} \ge U_{k_+, r_0} V_{k_+, (c_{r_0}, 1)}$ forces $U_{k_+, r_0} = 0$ for \emph{all} $r_0 \in R$. Dropping $K_+ \cup K_-$ (size $2$) on columns $\{(c, 1) : c \in C\}$ therefore leaves an exact nonnegative factorization of $S$ of size $r - 2$, so $\rkplus(S) \le r - 2$.
+\end{itemize}
+In all three cases, $r \ge \rkplus(S) + 2$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A1}]
+Since $Q_{01}^{\mathrm{full}}$ is $0/1$ by Proposition~\ref{prop:tu}, each of its $k = 2D_0$ box slacks $\sigma_f(v) = \mathrm{lift}_{r}(v)$ or $1 - \mathrm{lift}_r(v)$ takes values in $\{0,1\}$ on vertices $v$. By Lemma~\ref{lem:wedge-geom}, $\widehat{Q_{01}^{\mathrm{full}}} \subseteq \{0,1\}^{D_{\mathrm{full}}+k}$ is a full-dimensional $0/1$-polytope with $I + 2k$ irredundant facets whose edge and wedge rows all have single-tight point witnesses.
+
+Define the $m$-fold simultaneous wedge matrix $W^{(m)}(S, \sigma)$ for $m \le k$ by duplicating vertices along $\{0,1\}^m$ and adding $2m$ rows for wedge coordinates $t \in [m]$ with entries $\sigma_t(v)$ matching the chosen bit. By induction on $m = 0, 1, \dots, k$, we check both hypotheses of Lemma~\ref{lem:wedge-step} when passing from $m-1$ (coordinates $\{t+1,\dots,k\}$) to $m$ (appending coordinate $t$):
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+  \item For any edge row $r \in [I]$, Lemma~\ref{lem:wedge-geom}(d) produces a vertex $v^{(r,t)} \in \mathrm{verts}(Q_{01}^{\mathrm{full}})$ with $(M_I)_{r, v^{(r,t)}} = 0$ and $\sigma_t(v^{(r,t)}) > 0$; pairing it with any choice of bits on $\{t+1,\dots,k\}$ satisfies Property~($\ast$).
+  \item For any earlier wedge row $(s, b)$ ($s > t$, $b \in \{0,1\}$), strict interiority of $x^{\mathrm{int}}$ guarantees $0 < \sigma_t(x^{\mathrm{int}}) = \sum_v \lambda_v \sigma_t(v)$, so some vertex $v_0$ has $\sigma_t(v_0) > 0$; picking the choice vector with $\tau_s = b$ (and arbitrary remaining bits) gives entry $0$ on wedge row $(s, b)$ while preserving $\sigma_t(v_0) > 0$.
+\end{enumerate}
+Iterating Lemma~\ref{lem:wedge-step} $k$ times therefore yields $\rkplus(S_{\widehat{Q_{01}^{\mathrm{full}}}}) = \rkplus(M_I) + 2k$. For the Cartesian square, the $1$-product $W^{(k)}(M_I, \sigma) \otimesone W^{(k)}(M_I, \sigma)$ permutes rows and columns to $W^{(2k)}(M_I \otimesone M_I, \sigma^{(1)} \oplus \sigma^{(2)})$, where $\sigma^{(1)}_f(v_1, v_2) := \sigma_f(v_1)$ and $\sigma^{(2)}_f(v_1, v_2) := \sigma_f(v_2)$. Because every row $r$ of $M_I$ vanishes at some vertex $v^{(r)}$ while Lemma~\ref{lem:wedge-geom}(d) supplies $v^{(r,f)}$ with $(M_I)_{r, v^{(r,f)}} = 0$ and $\sigma_f(v^{(r,f)}) > 0$, pairing $(v^{(r,f)}, v_0)$ for left-factor coordinates and $(v_0, v^{(r,f)})$ for right-factor coordinates (plus choosing $\tau_s = b$ for prior wedge rows as in~(ii)) preserves Property~($\ast$) across all $2k$ steps. Thus $\rkplus(S_{\widehat{Q_{01}^{\mathrm{full}}}} \otimesone S_{\widehat{Q_{01}^{\mathrm{full}}}}) = \rkplus(M_I \otimesone M_I) + 4k$, and Lemma~\ref{lem:yannakakis} completes the proof.
+\end{proof}
+
+\section{Liu's Graph Realization, 14/27 Factorizations, and Sharpened \texorpdfstring{$\ell_1$}{l1}-Proposition 9}\label{sec:liu-realization}
+
+We now instantiate Theorem~\ref{thm:A1} on Liu's $12$-vertex, $24$-edge bipartite graph $G = (V, E)$~\cite{Liu2026}. Partition $V = \{0,\dots,11\}$ into six $2$-vertex clusters $C_j = \{2j, 2j+1\}$ ($j \in \{0,\dots,5\}$), fixing $v_0 = 10 \in C_5$ as the zero-potential vertex ($y_{v_0} = 0$) and leaving $n_U = 11$ free vertices. Edges are partitioned into $6$ cluster types $j \in \{0,\dots,5\}$ forming complete bipartite $K_{2,2}$ blocks between $C_j$ and $C_{(j+1)\bmod 6}$:
+\[
+  e = 4j + 2a + b \quad (a, b \in \{0,1\}) \quad\text{connects}\quad 2j + a \;\longleftrightarrow\; 2((j+1)\bmod 6) + b,
+\]
+with RHS shift $\gamma_e := \mathbf{1}[j \in \{2, 3, 4\}]$. Notice clusters $\{0, 2, 4\}$ are even and $\{1, 3, 5\}$ are odd, so every edge links one even node $u_e^{\mathrm{even}}$ to one odd node $u_e^{\mathrm{odd}}$. Likewise, the $r_C = 12$ opposite pairs link $C_{2s}$ and $C_{(2s+3)\bmod 6}$ ($s \in \{0,1,2\}$).
+
+Let $R \in \{0,1\}^{24 \times 12}$ be the edge-vertex incidence matrix of $G$, let $X_t \in \{0,1\}^{24}$ ($t \in \{0,1,2\}$) be the indicator vector of edge types $\{(2t+2)\bmod 6, (2t+3)\bmod 6, (2t+4)\bmod 6\}$, and let $A_s \in \{0,1\}^{24}$ ($s \in \{0,1,2\}$) be the indicator of edge type $2s$. Defining affine potential shifts $b_0 = 0$, $b_1 = \mathbf{1}_{C_0} - \mathbf{1}_{C_3}$, $b_2 = \mathbf{1}_{C_1} - \mathbf{1}_{C_4}$, and null vector $\kappa = \sum_{j \text{ even}} \mathbf{1}_{C_j} - \sum_{j \text{ odd}} \mathbf{1}_{C_j}$, one checks directly that $X_t = X_0 + R b_t$ ($t=1,2$) and $R \kappa = 0$.
+
+For any integer $L \ge 1$, Liu's $24 \times 39$ matrix $S(L)$ has columns indexed by $(t, u_{\mathrm{opt}}) \in \{0,1,2\} \times (\{\bot\} \cup V)$:
+\[
+  S(L)_{e, (t, u_{\mathrm{opt}})} := (X_t)_e + \begin{cases} 0 & u_{\mathrm{opt}} = \bot, \\ L \cdot R_{e, u_{\mathrm{opt}}} & u_{\mathrm{opt}} \in V. \end{cases}
+\]
+
+\subsection{Bipartite TU Specialization and Unary \texorpdfstring{$\{0,1\}$}{0/1} Realization of \texorpdfstring{$S(L)$}{S(L)}}
+
+Define $\mathrm{liuSpec}(L)$ in Definition~\ref{def:bspec} with $n_U = 11$, $r_C = 12$, $I = 24$, $K_z = 2L + 4$, and $K_w^{\mathrm{rem}} = 2L + 5$ ($K_w = 2L + 6$), setting
+\[
+  D_0(L) = 11(2L+4) + 12(2L+6) = 46L + 116,
+  \qquad
+  D_{\mathrm{full}}(L) = 46L + 104,
+\]
+with RHS targets $b^{\mathrm{eq}}_p = (L+2) + \mathbf{1}[u_p^{\mathrm{odd}} \neq v_0](L+2)$ and $b^{\mathrm{ub}}_e = (L+2) + \mathbf{1}[u_e^{\mathrm{odd}} \neq v_0](L+2) - \gamma_e$. Writing $y_w := Z_w - (L+2)$ for $w \neq v_0$ and $y_{v_0} := 0$, the edge slack of any point $x \in Q_{01}(L)$ is precisely $y_{u_e^{\mathrm{even}}} + y_{u_e^{\mathrm{odd}}} + \gamma_e \ge 0$, while the opposite-pair slack sums are $W_p = y_{u_p^{\mathrm{even}}} + y_{u_p^{\mathrm{odd}}} \ge 0$.
+
+\begin{lemma}[Unary Lifting of $S(L)$ and Facet Irredundancy for all $L \ge 2$]\label{lem:unary-facets}
+\leavevmode
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item Every column $(t, u_{\mathrm{opt}})$ of $S(L)$ is realized identically as a column of the edge slack matrix $M_{01}(L)$ via the integer potential
+  \[
+    y^{(t, u_{\mathrm{opt}})}_w := (b_t)_w + L \cdot \bigl(\mathbf{1}[w = u_{\mathrm{opt}}] + \mathbf{1}[u_{\mathrm{opt}} = v_0]\,\kappa_w\bigr) \in [-L-1, L+1],
+  \]
+  encoded as unary prefix $\{0,1\}$ vectors of lengths $y_w + L + 2 \in [1, 2L+3] \subseteq [0, 2L+4]$ (on $z$-blocks) and opposite-pair sums $\in [0, L+1] \subseteq [0, 2L+6]$ (on $w$-blocks).
+  \item For all $L \ge 1$, choosing $y_w = \frac{1}{2}$ for all $w \neq v_0$ ($Z_w = L + \frac{5}{2}$, $W_p = 1$ or $\frac{1}{2}$) yields a strict interior point of $Q_{01}^{\mathrm{full}}(L)$.
+  \item For all $L \ge 2$, every edge row $e_0 \in [24]$ has a single-tight point witness inside $Q_{01}^{\mathrm{full}}(L)$: define the integer witness potential $y^{(e_0)} \in \{-2, -1, 0, 1, 3\}^{12}$ (\texttt{liuYEdge\_int}) by
+  \[
+    y^{(e_0)}_w := \begin{cases}
+      0 & w = v_0, \\
+      -\gamma_{e_0} & w = u_{e_0}^{\mathrm{even}} \text{ and } u_{e_0}^{\mathrm{odd}} = v_0, \\
+      1 & w = u_{e_0}^{\mathrm{even}} \text{ and } u_{e_0}^{\mathrm{odd}} \neq v_0, \\
+      -\gamma_{e_0} - 1 & w = u_{e_0}^{\mathrm{odd}} \neq v_0, \\
+      3 & \text{otherwise.}
+    \end{cases}
+  \]
+  Direct case inspection over the $24$ edges confirms $y^{(e_0)}_{u_{e_0}^{\mathrm{even}}} + y^{(e_0)}_{u_{e_0}^{\mathrm{odd}}} + \gamma_{e_0} = 0$, while $y^{(e_0)}_{u_e^{\mathrm{even}}} + y^{(e_0)}_{u_e^{\mathrm{odd}}} + \gamma_e \ge 1$ for every $e \neq e_0$, opposite-pair sums satisfy $1 \le y^{(e_0)}_{u_p^{\mathrm{even}}} + y^{(e_0)}_{u_p^{\mathrm{odd}}} \le 6$, and $y^{(e_0)}_w \in [-2, 3]$ for all $w$. Choosing shifted coordinates uniformly across each block via $Z_w = L + 2 + y^{(e_0)}_w$ gives $Z_w \in [L, L+5] \subset (0, 2L+4)$ and $W_p \in [1, 6] \subset (0, 2L+6)$ for every $L \ge 2$, making all $2D_0$ box constraints strictly slack, all $23$ other edges strictly slack ($\ge 1$), and only edge $e_0$ tight ($= 0$). Thus all $24 + 4D_0 = 184L + 488$ facets of $P_{01}(L)$ are irredundant for every $L \ge 2$.
+\end{enumerate}
+\end{lemma}
+
+\subsection{Exact Ranks 14 and 27 via Proposition~10 and Lemma~7}
+
+\begin{lemma}[Proposition~10 Cone Decomposition \& Lemma~7 Upper Bounds]\label{lem:prop10-ub}
+For every binary vertex $v$ of $Q_{01}^{\mathrm{full}}(L)$, let $y \in \R^{12}$ denote its shifted potential vector satisfying all $24$ edge constraints $y_{u_e^{\mathrm{even}}} + y_{u_e^{\mathrm{odd}}} + \gamma_e \ge 0$ and all $12$ opposite-pair constraints $y_{u_p^{\mathrm{even}}} + y_{u_p^{\mathrm{odd}}} \ge 0$. Set $m_j := \min(y_{2j}, y_{2j+1})$ for $j \in \{0,\dots,5\}$ and
+\[
+  a := \max(-m_2, -m_0, -m_4 - 1),
+  \quad
+  a_1 := \max(0, a - m_3),
+  \quad
+  a_2 := \max(0, -m_4 - a),
+  \quad
+  a_0 := 1 - a_1 - a_2.
+\]
+Then $a_0, a_1, a_2 \ge 0$, $a_0 + a_1 + a_2 = 1$, $u := y - a_1 b_1 - a_2 b_2 + a \kappa \ge 0$ coordinatewise, and $X_0 + R y = \sum_{t=0}^2 a_t X_t + R u$. Using all six Lemma~7 identities,
+\begin{align*}
+  X_0 &= A_1 + R(e_8 + e_9)   = A_2 + R(e_6 + e_7), \\
+  X_1 &= A_0 + R(e_{10} + e_{11}) = A_2 + R(e_0 + e_1), \\
+  X_2 &= A_0 + R(e_4 + e_5)   = A_1 + R(e_2 + e_3),
+\end{align*}
+expresses $M_{01}(L)$ with $12 + 2 = 14$ nonnegative factors ($\rkplus(M_{01}(L)) \le 14$) and $M_{01}(L) \otimesone M_{01}(L)$ with $12 + 12 + 3 = 27$ nonnegative factors ($\rkplus(M_{01}(L)^{\otimesone 2}) \le 27$) for all $L \ge 1$.
+\end{lemma}
+\begin{proof}
+Since $y_{2j+c} + y_{2((j+1)\bmod 6)+c'} + \gamma_j \ge 0$ for all $c,c' \in \{0,1\}$, taking minima yields $m_0 + m_1 \ge 0$, $m_1 + m_2 \ge 0$, $m_2 + m_3 + 1 \ge 0$, $m_3 + m_4 + 1 \ge 0$, $m_4 + m_5 + 1 \ge 0$, $m_5 + m_0 \ge 0$, alongside opposite inequalities $m_0 + m_3 \ge 0$, $m_2 + m_5 \ge 0$, $m_4 + m_1 \ge 0$. These imply $a \le \min(m_5, m_1, m_3 + 1)$ and $a_1 + a_2 \le 1$, hence $a_t \ge 0$ and $u_w \ge 0$ on all $12$ vertices by direct arithmetic on each sign region of $\max$. Using $R b_t = X_t - X_0$ and $R \kappa = 0$ immediately gives $X_0 + R y = a_0 X_0 + a_1 X_1 + a_2 X_2 + R u$.
+
+For the single-copy bound, substituting the first identities for $X_0, X_1, X_2$ into $\{R_{\cdot, i}\}_{i=0}^{11} \cup \{A_0, A_1\}$ eliminates $A_2$ cleanly, giving rank at most $14$. For the Cartesian square $M_{01}(L) \otimesone M_{01}(L)$, let $(a^{(1)}, u^{(1)})$ and $(a^{(2)}, u^{(2)})$ be the decompositions of vertices $v_1$ and $v_2$. Define the common generator index $\mathrm{commonS}(t_1, t_2) \in \{0,1,2\}$ for each pair $(t_1, t_2) \in \{0,1,2\}^2$ by
+\[
+  \mathrm{commonS}(t_1, t_2) := \begin{cases}
+    0 & \text{if } t_1 \neq 0 \text{ and } t_2 \neq 0, \\
+    1 & \text{else if } t_1 \neq 1 \text{ and } t_2 \neq 1, \\
+    2 & \text{otherwise.}
+  \end{cases}
+\]
+By construction $s = \mathrm{commonS}(t_1, t_2) \notin \{t_1, t_2\}$ in all nine cases (for instance $s = 1$ at $(0,0)$, while $s = 0$ at $(1,1)$ and $(2,2)$). Therefore both $X_{t_1} - A_s = R\,\xi^{(t_1, s)}$ and $X_{t_2} - A_s = R\,\xi^{(t_2, s)}$ are nonnegative vertex-pair incidence combinations by the six identities above. Summing over $(t_1, t_2)$ with mixture weights $a^{(1)}_{t_1} a^{(2)}_{t_2}$ assigns a single shared factor $(A_s \oplus A_s)$ to each $s \in \{0,1,2\}$ plus $12$ left-$R$ factors $(R_{\cdot, i} \oplus 0)$ and $12$ right-$R$ factors $(0 \oplus R_{\cdot, i})$, yielding $12 + 12 + 3 = 27$ nonnegative factors.
+\end{proof}
+
+\subsection{Sharpened \texorpdfstring{$\ell_1$}{l1}-Proposition 9 for \texorpdfstring{$d \in \{1,2\}$}{d in {1,2}} and all \texorpdfstring{$L \ge 8000$}{L >= 8000}}
+
+To prove the matching lower bounds $\rkplus(S^{(d)}(L)) \ge 13d + 1$ for $d \in \{1, 2\}$ across \emph{all} integers $L \ge 8000$, we sharpen Liu's $\ell_\infty$-Proposition~9 into a rational $\ell_1$ alternating-$6$-cycle inequality with thresholds $\tau := 1/210$ and $\beta_{\mathrm{thr}} := 1/38$.
+
+Let $S^{(d)}(L)$ be the $d$-block stack ($S^{(1)}(L) \simeq S(L)$, $S^{(2)}(L) \simeq S(L) \otimesone S(L)$) indexed by rows $(b, e) \in [d] \times [24]$ and columns $q : [d] \to \{0,1,2\} \times (\{\bot\} \cup V)$. Suppose for contradiction that $S^{(d)}(L)$ admits a minimal nonnegative factorization $(g_k, \mathrm{coeff}_k)$ of rank $r \le 13d$, normalized so $\max_{b,e} g_k(b, e) = 1$ (peak row $(b_k, e_k)$). Define $\lambda_{b, v}(k) := \mathrm{coeff}_k(q_{b, v})/L$ (where $q_{b,v}(b')$ equals $(0, v)$ if $b' = b$ else $(0, \bot)$) and $\mu_{\mathbf{t}}(k) := \mathrm{coeff}_k(b' \mapsto (\mathbf{t}(b'), \bot))$. By factorization exactness:
+\[
+  \sum_{k=1}^r \lambda_{b,v}(k) g_k(b', e) = \mathbf{1}[b'=b] R_{e,v} + \frac{(X_0)_e}{L},
+  \qquad
+  \sum_{k=1}^r \mu_{\mathbf{t}}(k) g_k(b', e) = (X_{\mathbf{t}(b')})_e.
+\]
+Note also $\mu_{\mathbf{t}}(k) = \mu_{\mathbf{t}}(k) g_k(b_k, e_k) \le (X_{\mathbf{t}(b_k)})_{e_k} \le 1$, and $\mu_{\mathbf{t}}(k) = 0$ whenever $\mathbf{t}(b_k) = \mathrm{kill}(e_k) := \lfloor (e_k / 4) / 2 \rfloor$ because $(X_{\mathrm{kill}(e_k)})_{e_k} = 0$. A factor $k$ is \emph{$\tau$-active} on $p = (b, v) \in [d] \times V$ if $\lambda_{b,v}(k) \ge \tau$, and \emph{private} to $p$ if it is $\tau$-active on $p$ and not $\tau$-active on any $p' \neq p$. For any $6$-cycle $c \in \{0,1\}^6$ with edges $e_0, \dots, e_5$ ($e_j = 4j + 2c_j + c_{(j+1)\bmod 6}$), write $\mathrm{Alt}_c(f) := \sum_{j=0}^5 (-1)^j f(e_j)$. Direct inspection verifies $\mathrm{Alt}_c(X_t) \in \{-1, +1\}$ (so $|\mathrm{Alt}_c(X_t)| = 1$), $\mathrm{Alt}_c(R_{\cdot, v}) = 0$, and every node $v$ touches at most one even-$j$ edge and at most one odd-$j$ edge of $c$.
+
+\begin{proposition}[Sharpened Block-Split $\ell_1$-Proposition~9]\label{prop:prop9-l1}
+For $d \in \{1,2\}$ and all $L \ge 8000$, $\rkplus(S^{(d)}(L)) \ge 13d + 1$.
+\end{proposition}
+\begin{proof}
+Assume $r \le 13d$. We prove three claims that produce a numerical contradiction at every $L \ge 8000$.
+\begin{enumerate}[label=\textbf{Claim~\arabic*:},leftmargin=4.2em]
+  \item \emph{Off-Support Bound and Peak Localization.} Suppose $k$ is $\tau$-active on $(b, v)$ ($\lambda_{b,v}(k) \ge \tau = 1/210$). On every row $(b', e')$ with either $b' \neq b$ or $R_{e', v} = 0$, $\lambda_{b,v}(k) g_k(b', e') \le \frac{(X_0)_{e'}}{L} \le \frac{1}{L}$, so
+  \[
+    g_k(b', e') \le \frac{1}{L\tau} \le \frac{210}{8000} = \frac{21}{800} < \frac{1}{38} =: \beta_{\mathrm{thr}}.
+  \]
+  Since $g_k(b_k, e_k) = 1 > \beta_{\mathrm{thr}}$, the peak row $(b_k, e_k)$ must satisfy $b_k = b$ and $R_{e_k, v} = 1$. Consequently, if a factor $k$ is active on two distinct pairs $p_1 \neq p_2$, they must share the same block $b_k$ and endpoints of edge $e_k$, so at most $2$ pairs can share any factor $k$, and every shared factor has a unique peak $(b_k, e_k)$ where $g_k(b_k, e_k) = 1$ and $g_k \le \beta_{\mathrm{thr}}$ on every other $(b', e')$.
+  \item \emph{Injective Private Assignment ($\mathrm{priv} : [d] \times V \hookrightarrow [r]$).} If not all $12d$ pairs $(b, v)$ admit a private active factor, let $S_b \subseteq V$ denote the pairs on block $b$ lacking a private factor (so $S_{b_0} \neq \emptyset$ for some $b_0$). Graph $G$ is $4$-regular, bipartite, and simple ($\forall u \neq v$, at most one edge joins $u, v$): for any nonempty $T \subseteq V$, $|T|=1$ touches $4 = 1+3$ edges; $|T|=2$ touches $\ge 4+4-1 = 7 \ge 2+3$ edges; and for $|T| \ge 3$, double counting across two endpoints per edge gives $|E(T)| \ge \frac{4|T|}{2} = 2|T| \ge |T| + 3$. Now take any $b$ with $S_b \neq \emptyset$ and any edge $e \in E(S_b)$ incident to some $v \in S_b$. Let $\mathrm{Ass} := \{k : \lambda_{b,v}(k) \ge \tau\}$. Since $v \in S_b$, every $k \in \mathrm{Ass}$ is shared; each $k \in \mathrm{Ass}$ peaks at $g_k(b, e') = 1$ on one of the $\deg(v) = 4$ edges $e' \ni v$, so $\sum_{k \in \mathrm{Ass}} \lambda_{b,v}(k) \le \sum_{e' \ni v} \sum_{k=1}^r \lambda_{b,v}(k) g_k(b, e') \le 4(1 + 1/L)$. If no $k \in \mathrm{Ass}$ peaked at $(b, e)$, then all $k \in \mathrm{Ass}$ satisfy $g_k(b, e) \le \beta_{\mathrm{thr}}$ while $r - |\mathrm{Ass}| \le 26$ other factors have $\lambda_{b,v}(k) < \tau$, giving
+  \[
+    1 \le 1 + \frac{(X_0)_e}{L} = \sum_{k=1}^r \lambda_{b,v}(k) g_k(b, e) \le 4\Bigl(1 + \frac{1}{L}\Bigr)\beta_{\mathrm{thr}} + 26\tau =: c_2(L).
+  \]
+  At $L = 8000$, $c_2(8000) = \frac{365{,}621}{1{,}596{,}000} < 1$, and $c_2(L)$ strictly decreases with $L$, contradiction! Thus every edge $e \in E(S_b)$ carries a distinct shared peak factor, yielding $|\mathrm{Sh}_b| \ge |E(S_b)| \ge |S_b| + 3$ when $S_b \neq \emptyset$. Summing over $b \in [d]$ gives $|\mathrm{ShSet}| \ge \sum_b |S_b| + 3$. Since private factors for $[d]\times V \setminus \bigcup_b (\{b\}\times S_b)$ are disjoint from $\mathrm{ShSet}$, $r \ge (12d - \sum_b |S_b|) + (\sum_b |S_b| + 3) = 12d + 3 > 13d$ ($d \le 2$), contradiction. Thus an injection $\mathrm{priv} : [d] \times V \hookrightarrow [r]$ exists, leaving $|\mathrm{Ext}| := r - 12d \le d \le 2$ exterior factors $\mathrm{Ext} := [r] \setminus \mathrm{im}(\mathrm{priv})$.
+  \item \emph{Block-Split Alternating-Cycle Contradiction.} Let $\mathrm{Exc} := \{p \in [d] \times V : \exists k \in \mathrm{Ext},\; \lambda_p(k) \ge \tau\}$ ($|\mathrm{Exc}| \le 2|\mathrm{Ext}| \le 4$ by Claim~1), $\mathrm{ExcSet} := \mathrm{priv}(\mathrm{Exc})$, $\mathrm{NonExc}(b) := \{v \in V : (b, v) \notin \mathrm{Exc}\}$, and $\mathrm{NonExcSet} := \mathrm{im}(\mathrm{priv}) \setminus \mathrm{ExcSet}$. Let $\mathrm{Ex}_b := \{k \in \mathrm{Ext} : b_k = b\}$. Select $(b^\star, \mathbf{t}, c)$ as follows: if some block $b_0$ has $|\mathrm{Ex}_{b_0}| \ge 2$ (then $d=2, \mathrm{Ext} = \{k_1, k_2\} = \mathrm{Ex}_{b_0}$), choose the opposite block $b^\star := 1 - b_0$, $c \equiv \mathrm{false}$, $\mathbf{t}(b_0) := \mathrm{kill}(e_{k_1})$, and $\mathbf{t}(b^\star) := \mathrm{kill}(e_2)$ if $g_{k_2}(b^\star, e_2) > \beta_{\mathrm{thr}}$ exists (else $0$); otherwise $|\mathrm{Ex}_b| \le 1$ for every $b$, so set $b^\star := 0$, set $\mathbf{t}(b) := \mathrm{kill}(e_k)$ when $\mathrm{Ex}_b = \{k\}$ (else $0$), and choose $c$ avoiding both endpoints of $e_k$ when $\mathrm{Ex}_{b^\star} = \{k\}$ (via \texttt{liuCycAvoidEdge}: setting $c_j := \mathbf{1}[2j \in \{u^{\mathrm{even}}_{e_k}, u^{\mathrm{odd}}_{e_k}\}]$ ensures no edge of $c$ touches either endpoint of $e_k$).
+
+  In either case, Claim~1 and peak killing ensure $\mu_{\mathbf{t}}(k) g_k(b^\star, e_{c,j}) \le \beta_{\mathrm{thr}}$ for every $k \in \mathrm{Ext}$ and $j \in [6]$, and similarly $g_{\mathrm{priv}(p)}(b^\star, e_{c,j}) \le \beta_{\mathrm{thr}}$ ($\mu_{\mathbf{t}} \le 1$) for every $p \in \mathrm{Exc}$ (since when $|\mathrm{Ex}_b| \le 1$ and $b_p = b^\star$, cycle $c$ avoids both endpoints of $e_k$ and hence avoids $v$). Using $|\mathrm{Alt}_c(f)| \le 3\max_j f(e_{c,j})$ when $f \ge 0$ (three $+1$ and three $-1$ terms):
+  \begin{align*}
+    1 &= \left| \sum_{k=1}^r \mu_{\mathbf{t}}(k)\,\mathrm{Alt}_c(g_k(b^\star, \cdot)) \right| \\
+      &\le |\mathrm{Ext}|\cdot 3\beta_{\mathrm{thr}} + |\mathrm{ExcSet}|\cdot 3\beta_{\mathrm{thr}}
+         + \sum_{k \in \mathrm{NonExcSet}} \mu_{\mathbf{t}}(k)\,|\mathrm{Alt}_c(g_k(b^\star,\cdot))|,
+  \end{align*}
+  and the first two terms sum to at most $6/38 + 12/38 = 18/38$. Next, for any $(b, v)$ with $v \in \mathrm{NonExc}(b)$, every $j \neq \mathrm{priv}(b, v)$ satisfies $\lambda_{b,v}(j) < \tau$ (otherwise $j \in \mathrm{Ext}$ places $(b,v) \in \mathrm{Exc}$, or $j = \mathrm{priv}(p')$ contradicts privacy of $p'$). Summing over $r - 1 \le 25$ factors gives $1 - 25\tau \le \lambda_{b,v}(\mathrm{priv}(b, v)) \le 1 + 1/L$ (at its peak edge $e_{\mathrm{pk}} \ni v$). Evaluating on each of the $4$ edges $e \ni v$ yields $g_{\mathrm{priv}(b,v)}(b, e) \ge \frac{1 - 25\tau}{1 + 1/L}$, so $\sum_{e=0}^{23} g_{\mathrm{priv}(b,v)}(b, e) \ge \frac{4(1 - 25\tau)}{1 + 1/L}$. Summing $\mu_{\mathbf{t}}(\mathrm{priv}(b,v)) g_{\mathrm{priv}(b,v)}(b, e)$ over $v \in \mathrm{NonExc}(b)$ and $e \in [24]$ against $\sum_{e=0}^{23} (X_{\mathbf{t}(b)})_e = 12$ yields
+  \[
+    \sum_{v \in \mathrm{NonExc}(b)} \mu_{\mathbf{t}}(\mathrm{priv}(b, v)) \le \frac{12}{4(1 - 25\tau)/(1 + 1/L)} = \frac{3(1 + 1/L)}{1 - 25\tau}.
+  \]
+  Finally, along $6$-cycle $c$: if $b \neq b^\star$, then $\lambda_{b,v}(\mathrm{priv}(b,v)) g_{\mathrm{priv}(b,v)}(b^\star, e_{c,j}) \le (X_0)_{e_{c,j}}/L \le 1/L$, giving $|\mathrm{Alt}_c(g_{\mathrm{priv}(b,v)}(b^\star, \cdot))| \le \frac{3/L}{1 - 25\tau}$; if $b = b^\star$, write $\lambda_{b^\star,v}(\mathrm{priv}) g_{\mathrm{priv}}(b^\star, e) = R_{e, v} + \delta_e$. Since $\lambda g \ge 0$ when $R_{e,v} = 0$ and $\sum_{j \neq \mathrm{priv}} \lambda_{b^\star,v}(j) g_j(b^\star, e) \le 25\tau$ when $R_{e,v} = 1$, every edge satisfies $-25\tau\,R_{e,v} \le \delta_e \le 1/L$. Because $\mathrm{Alt}_c(R_{\cdot, v}) = 0$ and node $v$ touches at most one even-$j$ edge and one odd-$j$ edge of $c$, both $\sum_{j\text{ even}} \delta_{e_{c,j}}$ and $\sum_{j\text{ odd}} \delta_{e_{c,j}}$ lie in $[-25\tau,\, 3/L]$, whence $|\mathrm{Alt}_c(\lambda g)| = |\mathrm{Alt}_c(\delta)| \le 25\tau + 3/L$; dividing by $\lambda \ge 1 - 25\tau$ gives $|\mathrm{Alt}_c(g_{\mathrm{priv}(b^\star, v)}(b^\star, \cdot))| \le \frac{25\tau + 3/L}{1 - 25\tau}$. Summing over $b \in [d]$ ($d \le 2$ puts at most one $b = b^\star$ and at most one $b \neq b^\star$) yields
+  \[
+    1 \le c_3(L) := \frac{18}{38} + \frac{3(1 + 1/L)\,(25\tau + 6/L)}{(1 - 25\tau)^2}.
+  \]
+  At $L = 8000$, $c_3(8000) = \frac{194{,}943{,}333{,}411}{208{,}088{,}000{,}000} < 1$, and $c_3(L)$ strictly decreases for all $L \ge 8000$, contradiction.
+\end{enumerate}
+By Lemma~\ref{lem:unary-facets} and Lemma~\ref{lem:prop10-ub}, $\rkplus(M_{01}(L)) = 14$ and $\rkplus(M_{01}(L)^{\otimesone 2}) = 27$ for all $L \ge 8000$.
+\end{proof}
+
+\section{Main \texorpdfstring{$0/1$}{0/1} Non-Additivity Proofs (Theorems~A3 \& Corollaries)}\label{sec:a3-proofs}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A3}]
+For $L \ge 8000$, $\mathrm{liuSpec}(L)$ has $D_0 = 46L + 116$, $D_{\mathrm{full}} = 46L + 104$, and $k = 2D_0 = 92L + 232$ box inequalities alongside $I = 24$ edge rows. Applying Theorem~\ref{thm:A1} (with strict interior and single-tight edge witnesses verified in Lemma~\ref{lem:unary-facets}) produces the full-dimensional $0/1$-polytope $P_{01}(L) := \widehat{Q_{01}^{\mathrm{full}}(L)}$ in ambient dimension
+\[
+  \dim P_{01}(L) = D_{\mathrm{full}} + k = (46L + 104) + (92L + 232) = 138L + 336,
+\]
+with irredundant facet count $I + 2k = 24 + 4(46L + 116) = 184L + 488$. Substituting Theorem~\ref{thm:A2} ($\rkplus(M_{01}(L)) = 14$, $\rkplus(M_{01}(L)^{\otimesone 2}) = 27$) into Theorem~\ref{thm:A1} yields
+\begin{align*}
+  \xc(P_{01}(L)) &= 14 + 2k = 14 + 2(92L + 232) = 184L + 478, \\
+  \xc(P_{01}(L) \times P_{01}(L)) &= 27 + 4k = 27 + 4(92L + 232) = 368L + 955 = 2\,\xc(P_{01}(L)) - 1.
+\end{align*}
+Instantiating $L = 8000$ gives $\dim = 1{,}104{,}336$, $1{,}472{,}488$ facets, $\xc = 1{,}472{,}478$, and $\xc(P^2) = 2{,}944{,}955$.
+\end{proof}
+
+\begin{proof}[Proof of Corollaries~\ref{cor:A3-dim} and~\ref{cor:A3-pow}]
+For any $N \ge 1{,}104{,}336$, apply Lemma~\ref{lem:prism} with base $P_0 = P_{01}(8000)$ and $m = N - 1{,}104{,}336$: each $[0,1]$ factor preserves $\{0,1\}$ vertices, full dimensionality, single-tight irredundant facets, adds $2$ to $\xc(P)$, and adds $4$ to $\xc(P^2)$, keeping $\xc(P \times P) = 2\,\xc(P) - 1$.
+
+For iterated powers $P^n$ ($P := P_{01}(L)$ with $L \ge 8000$), since every facet is single-tight, Lemma~\ref{lem:yannakakis} applies at every $n \ge 1$. Pairing consecutive copies via $\xc(P^{k+2}) \le \xc(P^k) + \xc(P \times P) = \xc(P^k) + 2\,\xc(P) - 1$ inductively implies $\xc(P^n) \le n\,\xc(P) - \lfloor n/2 \rfloor$ for all $n \ge 2$. Taking $n = 2m$ ($m \ge 1$) yields
+\[
+  \frac{\xc(P^{2m})}{2m\,\xc(P)} \le \frac{2m\,\xc(P) - m}{2m\,\xc(P)} = 1 - \frac{1}{2\,\xc(P)} < 1,
+\]
+whence $\xc^\infty(P) \le \xc(P) - \frac{1}{2} < \xc(P)$ strictly separates geometric and asymptotic extension complexity over $0/1$-polytopes.
+\end{proof}
+
+\begin{remark}[Concrete Parameterized Vertex Space vs.\ Extreme Certificate Support]\label{rem:verts}
+As a polytope in $\{0,1\}^{138L+336}$, the formal vertex type \texttt{P01Verts L} indexes the finite set of all $0/1$ solutions of $\mathrm{liuSpec}(L)$ lifted across $2D_0$ wedge bits (whose cardinality grows exponentially in $D_0$, i.e.\ $2^{\Theta(L)}$). Crucially, both our upper bounds (Theorem~\ref{thm:A2}: rank $14/27$ across \emph{all} exponentially many vertices of $P_{01}(L)$ via Proposition~10 + Lemma~7) and our lower bounds (Proposition~\ref{prop:prop9-l1}: enforced already on the $39$-column Lemma~\ref{lem:unary-facets} unary extreme-point family inside $M_{01}(L)$) hold unconditionally without truncating vertices.
+\end{remark}
+
+\section{Zero-Density \texorpdfstring{$\beta$}{beta}-Additivity and Geometric Classifications (Part~B)}\label{sec:part-b}
+
+We now turn to positive additivity theorems via zero density.
+
+\begin{definition}[Zero-Density Parameter]
+For any matrix $M \in \R_{\ge 0}^{R \times C}$ ($C \neq \emptyset$) having at least one nonzero entry, define its \emph{zero-density}
+\[
+  \beta(M) := \sup\Bigl\{\beta \in \R : \exists\,\mu \in \Delta(C),\; \forall i \in R \text{ with } M_i \neq 0,\; \sum_{j:\, M_{ij} = 0} \mu_j \ge \beta\Bigr\}.
+\]
+Equivalently by LP duality over nonzero rows $\mathrm{nz}(M)$, $\beta(M) = \min_{\nu \in \Delta(\mathrm{nz}(M))} \max_{j \in C} \sum_{i:\, M_{ij} = 0} \nu_i \in [0, 1]$.
+\end{definition}
+
+\begin{lemma}[Factor-Support Survival Trichotomy]\label{lem:survival}
+Let $A \in \R_{\ge 0}^{R_1 \times C_1}$ and $B \in \R_{\ge 0}^{R_2 \times C_2}$ have nonempty column sets, and let $(U, V)$ be a nonnegative factorization of $A \otimesone B$ of rank $r$. Partition active factor indices into three disjoint subsets $K_A, K_B, K_{AB} \subseteq [r]$:
+\begin{align*}
+  K_A &:= \{k : \exists i_1,\, U_{k, i_1} > 0,\;\; \forall i_2,\, U_{k, i_2} = 0,\;\; \exists c,\, V_{k, c} > 0\}, \\
+  K_B &:= \{k : \forall i_1,\, U_{k, i_1} = 0,\;\; \exists i_2,\, U_{k, i_2} > 0,\;\; \exists c,\, V_{k, c} > 0\}, \\
+  K_{AB} &:= \{k : \exists i_1,\, U_{k, i_1} > 0,\;\; \exists i_2,\, U_{k, i_2} > 0,\;\; \exists c,\, V_{k, c} > 0\}.
+\end{align*}
+Then $|K_A| + |K_B| + |K_{AB}| \le r$, and:
+\[
+  \rkplus(A) \le |K_A| + \bigl(1 - \beta(B)\bigr) |K_{AB}|,
+  \qquad
+  \rkplus(B) \le |K_B| + \bigl(1 - \beta(A)\bigr) |K_{AB}|.
+\]
+\end{lemma}
+\begin{proof}
+Suppose $\beta_2 \in [0, \beta(B)]$ is witnessed by $\mu_2 \in \Delta(C_2)$, so every nonzero row $i_2 \in R_2$ has $\sum_{j_2 : B_{i_2, j_2} = 0} \mu_2(j_2) \ge \beta_2$. Fix any $j_2 \in C_2$. Restricting $(U, V)$ to rows $R_1$ and columns $\{(j_1, j_2) : j_1 \in C_1\}$ yields a factorization of $A$ supported only on factors $K_A \cup \{k \in K_{AB} : \exists j_1,\, V_{k, (j_1, j_2)} > 0\}$.
+
+Notice that for each $k \in K_{AB}$, if $\exists j_1,\, V_{k, (j_1, j_2)} > 0$, choosing any $i_{2,k} \in R_2$ with $U_{k, i_{2,k}} > 0$ implies $B_{i_{2,k}, j_2} = (A \otimesone B)_{i_{2,k}, (j_1, j_2)} \ge U_{k, i_{2,k}} V_{k, (j_1, j_2)} > 0$, hence $B_{i_{2,k}, j_2} \neq 0$! Averaging the resulting upper bound $\rkplus(A) \le |K_A| + \sum_{k \in K_{AB}} \mathbf{1}[B_{i_{2,k}, j_2} \neq 0]$ against the probability distribution $\mu_2(j_2)$ gives
+\[
+  \rkplus(A) \le |K_A| + \sum_{k \in K_{AB}} \sum_{j_2:\, B_{i_{2,k}, j_2} \neq 0} \mu_2(j_2)
+             \le |K_A| + \sum_{k \in K_{AB}} (1 - \beta_2)
+             = |K_A| + (1 - \beta_2) |K_{AB}|.
+\]
+Taking the supremum over $\beta_2$ yields $\rkplus(A) \le |K_A| + (1 - \beta(B))|K_{AB}|$. Swapping the roles of $A$ and $B$ via symmetry of $A \otimesone B$ yields the second inequality.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:B1a} and~\ref{thm:B1b}]
+Adding the two inequalities of Lemma~\ref{lem:survival} gives
+\[
+  \rkplus(A) + \rkplus(B) \le |K_A| + |K_B| + \bigl(2 - \beta(A) - \beta(B)\bigr)|K_{AB}|.
+\]
+If $\beta(A) + \beta(B) \ge 1$, then $2 - \beta(A) - \beta(B) \le 1$, so $\rkplus(A) + \rkplus(B) \le |K_A| + |K_B| + |K_{AB}| \le r$, proving $\rkplus(A \otimesone B) \ge \rkplus(A) + \rkplus(B)$ (hence equality). For polar duals $Q_1, Q_2$ with $S_{Q_r} = S_{P_r}^T$ and free-sum slack $S_{Q_1 \oplus Q_2} = (S_{P_1} \otimesone S_{P_2})^T$, invariance $\rkplus(M^T) = \rkplus(M)$ immediately yields $\xc(Q_1 \oplus Q_2) = \xc(Q_1) + \xc(Q_2)$.
+
+When $\beta(A) < 1$, $\beta(B) < 1$, and $\beta(A) + \beta(B) \le 1$, we have $\frac{\beta(B)}{1-\beta(A)} \le 1$, so multiplying $\rkplus(B) \le |K_B| + (1 - \beta(A))|K_{AB}|$ by $\frac{\beta(B)}{1-\beta(A)}$ gives $\frac{\beta(B)}{1-\beta(A)} \rkplus(B) \le |K_B| + \beta(B)|K_{AB}|$. Adding $\rkplus(A) \le |K_A| + (1-\beta(B))|K_{AB}|$ produces $\rkplus(A) + \frac{\beta(B)}{1-\beta(A)}\rkplus(B) \le |K_A| + |K_B| + |K_{AB}| \le r$. Symmetrically the second bound holds, and dividing $\rkplus(A)+\rkplus(B) \le (2 - \beta(A) - \beta(B))(|K_A| + |K_B| + |K_{AB}|)$ by $2 - \beta(A) - \beta(B) \ge 1$ proves the third bound. Finally, $\beta(A \otimesone B) = \min(\beta(A), \beta(B))$ follows from factoring marginals $\mu_1 \times \mu_2$ for $\ge \min$ and projecting column marginals onto row blocks for $\le \min$.
+\end{proof}
+
+\subsection{Geometric Classes and Counterexamples (\texorpdfstring{Theorem~\ref{thm:B2}}{Theorem B2})}
+
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+  \item \textbf{Antipodally Covered Polytopes ($\beta \ge 1/2$):} Suppose vertices pair into involutive pairs $\{v, \iota(v)\}$ and every facet vanishes on at least one of $v$ or $\iota(v)$. Placing uniform mass $\mu(v) = \frac{1}{|V|}$ forces at least half the mass onto zeros of every facet, so $\beta \ge 1/2$. This immediately gives $\beta([0,1]^d) = 1/2$ (via complement $x \mapsto \mathbf{1}-x$), $\beta(\diamond_d) = 1/2$ (via $\pm e_i$), and for the standard $2n$-box slack matrix $S^{\mathrm{box}}_{\Delta(n,k)}$ ($0 \le x_r \le 1$) of hypersimplices $\Delta(n, k) = \{x \in [0,1]^n : \sum x_i = k\}$: taking dual $\nu$ uniform on upper or lower box-row families proves $\beta(S^{\mathrm{box}}_{\Delta(n,k)}) \le \min(k, n-k)/n$, while uniform $\mu$ over $\binom{[n]}{k}$ achieves equality (note that $S^{\mathrm{box}}_{\Delta(n,k)}$ equals the minimal facet slack matrix of $\Delta(n,k)$ for all $2 \le k \le n - 2$, whereas for $k \in \{1, n-1\}$ half the box constraints are redundant). Thus balanced hypersimplices $\Delta(2k, k)$ have $\beta = 1/2$ (additive under products), while $\Delta(5,2)$ has $\beta = 2/5$, giving $\xc(\Delta(5,2)^2) \ge 9 + \frac{2/5}{3/5}\cdot 9 = 15$ whenever $\rkplus(S_{\Delta(5,2)}) = 9$.
+  \item \textbf{Bipyramids vs.\ Regular Hexagon:} For any bipyramid $\bipyr(B)$ with two apices $a_+, a_-$ such that every facet vanishes on at least one of $a_+, a_-$, $\mu(a_+) = \mu(a_-) = 1/2$ gives $\beta \ge 1/2$. For the triangular bipyramid $\bipyr(\Delta_2)$ ($6$ facets, $5$ vertices), each facet joins one apex to an edge of $\Delta_2$, hence has slack $1$ on the opposite equatorial vertex and $0$ on the remaining two equatorial vertices; putting uniform mass $1/3$ on the $3$ equatorial base vertices forces zero mass $2/3$ on every facet, achieving $\beta(\bipyr(\Delta_2)) = 2/3 > 1/2$ (matching dual LP weight $1/6$ per facet). Conversely, in the regular hexagon ($6$ vertices, $6$ facets each tight on only $2$ adjacent vertices), uniform weights $\nu_i = 1/6$ and $\mu_j = 1/6$ achieve matching LP values $\beta = 1/3 < 1/2$, showing central symmetry alone does not imply $\beta \ge 1/2$.
+  \item \textbf{Liu's Matrix Families $W_2(\Lambda), M_{(2,n)}, U_n$:} In Liu~\cite[\S 6.1]{Liu2026}, $W_2(\Lambda)$ acts on the $4$-vs-$6$ complete incidence bipartite graph $\Gamma_2$ with left degree $3$, right degree $2$, $N$-replicated $\Lambda$-star columns $(T, e, c)$, and $6$ small target columns $(T, \bot)$ having zeros on rows $s \notin T$ and $T' \neq T$. Assigning uniform mass $1/6$ to the $6$ small columns $(T, \bot)$ (and $0$ to star shifts) puts zero mass $3/6 = 1/2$ on every left row (each $s \in [4]$ misses $3$ of the $\binom{4}{2}=6$ pairs $T$) and $5/6 \ge 1/2$ on every right row ($T'$ misses $5$ of $6$ targets $T$). Taking the $4$ left rows $(s, \sigma_0)_{s \in [4]}$ for a fixed shift vector $\sigma_0 \in [N]^3$ with dual weight $1/4$ achieves upper bound $1/2$, proving $\beta(W_2(\Lambda)) = 1/2$ for all $N \ge 1, \Lambda \ge 0$. Since $\beta(A \otimesone B) = \min(\beta(A), \beta(B))$, $M_{(2,n)} = W_2(\Lambda)^{\otimesone n}$ also has $\beta = 1/2$, giving $\rkplus(M_{(2,n)} \otimesone M_{(2,n)}) = 2\,\rkplus(M_{(2,n)})$ by Theorem~\ref{thm:B1a}. Furthermore, for any $k$-fold multi-wedge matrix $W^{(k)}(M, \sigma)$ satisfying $\sigma_{t, c} \ge 0$, $\forall t\,\exists c\,\sigma_{t,c} > 0$, row tightness ($\forall r\,\exists c\,M_{r,c}=0$), and Property~($\ast$) ($\forall t, r\,\exists c\,(M_{r,c}=0 \land \sigma_{t,c} > 0)$), the identities $\rkplus(W^{(k)}(M,\sigma)^{\otimesone 2}) = \rkplus(M^{\otimesone 2}) + 4k$ and $\rkplus(W^{(k)}(M,\sigma)) = \rkplus(M) + 2k$ yield $\rkplus(U_n \otimesone U_n) = 2\,\rkplus(U_n)$ for $M = M_{(2,n)}$ and $U_n = W^{(k)}(M_{(2,n)}, \sigma)$ (bridging to the geometric polytope $U_n$ of Liu~\cite[Theorem~3]{Liu2026}).
+\end{enumerate}
+
+\section{Formal Verification, Exact Symbolic Audit, Open Boundaries, and AI Disclosure}\label{sec:verification}
+
+All proofs in Sections~\ref{sec:prelim}--\ref{sec:part-b} are formally verified in Lean~4.36.0 against pinned Mathlib4~v4.36.0 (\texttt{ZeroOneXCNonadditivity}, six implementation modules totaling $8{,}180$ lines with $295$ \texttt{theorem}/\texttt{lemma} declarations, plus the $82$-line barrel entry module \texttt{ZeroOneXCNonadditivity.lean}, giving $8{,}262$ lines and $296$ declarations in total). Running \texttt{lake build} and \texttt{scripts/check\_axioms.lean} confirms zero \texttt{sorry} placeholders and confirms that all $27$ audited principal theorems depend strictly on the standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Standalone Lean~4.36.0 module architecture (\texttt{ZeroOneXCNonadditivity}).}
+\label{tab:modules}
+\begin{tabular}{@{}p{5.8cm}rrp{7.1cm}@{}}
+\toprule
+Module File & Lines & Thms & Formalized Scope \\
+\midrule
+\texttt{ZeroOneXCNonadditivity/\allowbreak ProductNonnegRank.lean} & 1,730 & 53 & $\rkplus$, $\otimesone$, Farkas/Yannakakis, \texttt{iterWedgeMatrix}, prisms \\
+\texttt{ZeroOneXCNonadditivity/\allowbreak BetaAdditivity.lean} & 1,317 & 38 & $\beta$, Thms~B1(a)/(b), dual free sum, $W_2 / M_{(2,n)} / U_n$ \\
+\texttt{ZeroOneXCNonadditivity/\allowbreak TUZeroOneTransfer.lean} & 2,001 & 72 & \texttt{BipartiteBinarySpec}, \texttt{fullDimRep}, wedges, Thm~A1 \\
+\texttt{ZeroOneXCNonadditivity/\allowbreak BTULiuGraph.lean} & 1,350 & 65 & Graph $G$, unary $S(L)$ lifts, Prop~10/Lem~7, facets \\
+\texttt{ZeroOneXCNonadditivity/\allowbreak BTULiuBounds.lean} & 1,175 & 35 & Sharpened $\ell_1$-Prop~9 ($d\in\{1,2\}$, $L\ge 8000$), Thm~A2 \\
+\texttt{ZeroOneXCNonadditivity/\allowbreak ZeroOneSubadditivity.lean} & 607 & 32 & \texttt{P01Polytope}, Thm~A3, $L{=}8000$, Cors~A3a/b \\
+\texttt{ZeroOneXCNonadditivity.lean} (barrel) & 82 & 1 & \texttt{main\_zero\_one\_xc\_summary} \\
+\midrule
+Total & 8,262 & 296 & Zero \texttt{sorry}; standard Lean axioms only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Independently, the Python verification suite (\texttt{verify/zero\_one\_\-xc\_verify.py} and \texttt{verify/test\_zero\_one\_\-xc\_verify.py}) uses \texttt{numpy}, \texttt{scipy.\allowbreak optimize.\allowbreak linprog} (HiGHS LP discovery), and \texttt{sympy} (symbolic all-$L \ge 8000$ monotonicity of $c_2(L)$ and $c_3(L)$) paired with exact rational \texttt{fractions.\allowbreak Fraction} primal/dual certification (\texttt{8/8} deterministic tests passing, exact zero error).
+
+\subsection{Honest Open Boundaries}
+
+Several boundaries remain explicitly open:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+  \item \textbf{Low Ambient Dimensions ($N < 1{,}104{,}336$):} While Corollary~\ref{cor:A3-dim} settles all $N \ge 1{,}104{,}336$, whether any $0/1$-polytope in $\R^N$ with $N < 1{,}104{,}336$ violates additivity remains open.
+  \item \textbf{Single-Pair Absolute Savings vs.\ Constant-Ratio $0/1$ Savings:} $P_{01}(L)$ gives unit saving $\delta = 1$ on $P_{01}(L)^2$, and $P_{01}(L)^{2m}$ gives asymptotic ratio $\le 1 - 1/(2\,\xc(P_{01}(L)))$. Whether a $0/1$ family achieves unbounded single-pair savings $\xc(P_t) + \xc(Q_t) - \xc(P_t \times Q_t) \to \infty$ or a uniform constant ratio $\xc(P^2) \le (2 - c)\,\xc(P)$ ($c > 0$) remains open.
+  \item \textbf{General Matroid Polytopes and Universal Ratio (\cite[\S 7.3, Q2 \& Q3B]{Liu2026}):} Unbalanced matroid polytopes (such as $\Delta(5,2)$ with $\beta = 2/5$) fall strictly below $\beta = 1/2$, and Liu's universal infimum ratio $c_{\mathrm{univ}} := \inf_{U, V} \frac{\xc(U \times V)}{\xc(U) + \xc(V)}$ (Question~2) remains open. Moreover, LP extension complexity $\xc$ bounds neither $\rkpsd$ nor approximate extension complexity $\xc_\varepsilon$.
+\end{enumerate}
+
+\subsection{AI Assistance and Human Role Disclosure}
+
+This work combined human research direction with AI-assisted discovery and formalization under a strict three-axis verification discipline. The human author defined the problem selection, mathematical correctness standards, external verification policy, priority management, and publication review. AI assistants carried out exploratory proof design, automated falsification and rational-witness probes in Python, drafting and iterative debugging of the Lean~4.36.0 codebase, and manuscript preparation. All mathematical claims are backed by the independent Lean~4.36.0 type-checker and reproducible verification scripts rather than informal AI assertions.
+
+\begin{thebibliography}{9}
+
+\bibitem{Aprile2021}
+M.~Aprile, M.~Conforti, Y.~Faenza, S.~Fiorini, T.~Huynh, and M.~Macchia, \emph{Slack matrices, $k$-products, and $2$-level polytopes}, \href{https://arxiv.org/abs/2106.12829}{arXiv:2106.12829v1} (2021).
+
+\bibitem{GPS2018}
+F.~Grande, A.~Padrol, and R.~Sanyal, \emph{Extension complexity and realization spaces of hypersimplices}, Discrete \& Computational Geometry \textbf{59} (2018), 621--642, \href{https://arxiv.org/abs/1601.02416}{arXiv:1601.02416v2}.
+
+\bibitem{Liu2026}
+M.~Liu, \emph{Unbounded savings in the extension complexity of Cartesian products}, preprint (Nov.~25, 2026; v2 Nov.~27, 2026), \href{https://arxiv.org/abs/2611.33631}{arXiv:2611.33631v2}.
+
+\bibitem{Shitov2026}
+Y.~Shitov, \emph{Non-additivity of extension complexity for polyhedra}, preprint (Nov.~2026), ResearchGate \texttt{\#417554755}.
+
+\bibitem{TWZ2017}
+H.~R.~Tiwary, S.~Weltge, and R.~Zenklusen, \emph{Extension complexities of Cartesian products involving a pyramid}, Information Processing Letters (2017), \href{https://arxiv.org/abs/1702.01959}{arXiv:1702.01959v1}.
+
+\bibitem{Yannakakis1991}
+M.~Yannakakis, \emph{Expressing combinatorial optimization problems by linear programs}, Journal of Computer and System Sciences \textbf{43} (1991), no.~3, 441--466.
+
+\end{thebibliography}
+
+\end{document}
