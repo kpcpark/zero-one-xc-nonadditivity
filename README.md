@@ -7,7 +7,8 @@ Companion Lean 4.36.0 formalization, exact symbolic/rational verifier (`fraction
 > Resolving Section 7.3, Question 3 (Part A and partially Part B) of Minhao Liu, *Unbounded savings in the extension complexity of Cartesian products* ([`arXiv:2611.33631v2`](https://arxiv.org/abs/2611.33631)).
 
 - **Repository:** [`kpcpark/zero-one-xc-nonadditivity`](https://github.com/kpcpark/zero-one-xc-nonadditivity)
-- **Archival DOI:** [`https://doi.org/10.5281/zenodo.24687463`](https://doi.org/10.5281/zenodo.24687463)
+- **Version DOI (v1.0.0):** [`https://doi.org/10.5281/zenodo.24687463`](https://doi.org/10.5281/zenodo.24687463)
+- **Concept DOI (All versions):** [`https://doi.org/10.5281/zenodo.24687462`](https://doi.org/10.5281/zenodo.24687462)
 
 ---
 
@@ -76,7 +77,8 @@ pdflatex paper/Main.tex
 ## 4. Citation
 
 - **Repository:** `https://github.com/kpcpark/zero-one-xc-nonadditivity`
-- **Archival DOI:** `https://doi.org/10.5281/zenodo.24687463`
+- **Version DOI (v1.0.0):** `https://doi.org/10.5281/zenodo.24687463`
+- **Concept DOI (All versions):** `https://doi.org/10.5281/zenodo.24687462`
 - **Primary Open-Problem Source:** Minhao Liu, *Unbounded savings in the extension complexity of Cartesian products*, `arXiv:2611.33631v2` (2026).
 
 ```bibtex
