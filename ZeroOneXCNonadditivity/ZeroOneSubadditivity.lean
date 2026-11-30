@@ -2,7 +2,7 @@ import ZeroOneXCNonadditivity.BTULiuBounds
 import ZeroOneXCNonadditivity.BetaAdditivity
 
 /-!
-# Phase 6 Sprint 10 (Module 6): Theorem A3 — Full-Dimensional `0/1` Polytopes Violating Product Additivity
+# Module 6: Theorem A3 — Full-Dimensional `0/1` Polytopes Violating Product Additivity
 
 ## [PRIMARY_SOURCE_ANCHOR]
 - **`arXiv:2611.33631v2` (Minhao Liu, 2026-11-27, *Unbounded savings in the extension complexity

@@ -5,12 +5,12 @@ import Mathlib.Analysis.Convex.Topology
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
 /-!
-# Phase 6 Sprint 10 (Module 3): Bipartite TU `0/1` Integrality, Pivot Elimination, & Theorem A1
+# Module 3: Bipartite TU `0/1` Integrality, Pivot Elimination, & Theorem A1
 
 ## [PRIMARY_SOURCE_ANCHOR]
 - **`arXiv:2611.33631v2` (Minhao Liu, 2026-11-27, §3 / Theorem 3 / §7.3 Question 3):**
   General polytope facet-wedge transfer `xc(\widehat{Q}) = rk_+(M) + 2k` and `0/1` question §7.3 Q3.
-- **Theorem A1 (Sprint 10 Stage 1 Blueprint):** Bipartite TU/sign-flip `0/1` polyhedron `polySet01`
+- **Theorem A1 (Bipartite TU Binary Lifting & Cube-Wedge Transfer):** Bipartite TU/sign-flip `0/1` polyhedron `polySet01`
   admitting an exact pivot elimination `fullDimRep` (`Q_{01}^{full}`) and a `2D_0`-fold cube-wedged
   lift `cubeWedgedPolytope` (`\widehat{Q}_{01}^{full}`) whose vertices are `0/1`, all facets have
   single-tight irredundant witnesses, and `xc` satisfies exact Property (*) identities (`+ 4D_0`, `+ 8D_0`).

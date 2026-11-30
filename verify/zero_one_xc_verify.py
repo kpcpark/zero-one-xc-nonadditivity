@@ -1,5 +1,5 @@
 """
-Phase 6 Sprint 10 (Axis 2 Spear): Exact Empirical Oracle & Independent Verifier
+Exact Symbolic and Rational Independent Verifier
 for `arXiv:2611.33631v2` Section 7.3 Q3 Part A (`0/1` Polytope Non-Additivity)
 and Zero-Density beta-Additivity (Q2 / Q3 Part B Boundary).
 
@@ -11,14 +11,14 @@ HiGHS LP snapped and certified in exact `Fraction`):
    direct {0,1}^{D_0} extreme lifts of all 39 S(L) columns (L=2,3,8000,20000,10^6),
    Prop 10 on all distinct y-projections, and 3-family single-tight facet witnesses
    concretely (L=2,3,8000) and symbolically for all L >= 2 (24 + 2*D_0(L) facets).
-3. Sharpened l1-Prop 9 (Compass Fix #1 block split 25*tau + 5/L vs conservative
+3. Sharpened l1-Prop 9 (block-splitting 25*tau + 5/L vs conservative
    25*tau + 6/L) at L=8000, 20000, 10^6 + sympy monotonic < 1 proof for all L >= 8000,
    and Theorem A3 / R_d = P_{01} x [0,1]^d dimension checks.
 4. 2D Q_{01} (D_0=7, 21 vertices) & 20D wedge (2,688 vertices, 28 irredundant facets),
    50 random HiGHS LPs each, and exhaustive Property (*) witness checks across the
-   14-step bottom-up wedgeMatrix ladder (Compass Fix #2) + 28-step square ladder.
+   14-step bottom-up wedgeMatrix ladder + 28-step square ladder.
 5. Part B zero-density beta(M) exact primal/dual Fraction certifications & boundary
-   counterexamples (Compass Fix #3 & Catch #5).
+   counterexamples (triangular bipyramid and regular hexagon).
 """
 from __future__ import annotations
 
@@ -901,7 +901,7 @@ def verify_tu_q01_lifts_and_facets(seed: int = SEED) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# 3. Sharpened l1-Prop 9 (Compass Fix #1 Block Split) & Theorem A3 Parameters
+# 3. Sharpened l1-Prop 9 (Block-Splitting Bound) & Theorem A3 Parameters
 # ---------------------------------------------------------------------------
 
 def verify_prop9_and_theorem_a3() -> dict[str, Any]:
@@ -1178,7 +1178,7 @@ def verify_2d_q01_and_20d_wedge(seed: int = SEED) -> dict[str, Any]:
             facet_masks_20.add(tuple(1 if slv[row_id] == 0 else 0 for slv in verts20_slacks))
     assert len(facet_masks_20) == 28
 
-    # Exact 14-step bottom-up wedgeMatrix ladder (Compass Fix #2) + S^(14) matrix equality
+    # Exact 14-step bottom-up wedgeMatrix ladder + S^(14) matrix equality
     sig_v7 = [[int(val) for val in _sigma_eval(v[:6])] for v in verts7]
     single_pairs_verified = 0
     # Inductively construct S^{(0)} -> S^{(14)} over unique lifts (vi, z_prefix)
@@ -1571,7 +1571,7 @@ def verify_part_b_beta_and_counterexamples() -> dict[str, Any]:
     M_hex, hex_antipodal_fails = _build_regular_hexagon_slack()
     assert hex_antipodal_fails is True
 
-    # Triangular bipyramid (Compass Fix #3: beta = 2/3 > 1/2)
+    # Triangular bipyramid (beta = 2/3 > 1/2)
     bip_d2_pts = [(Fraction(1), Fraction(0)), (Fraction(0), Fraction(1)), (Fraction(-1), Fraction(-1))]
     M_bip_d2 = _build_bipyramid_slack(bip_d2_pts)
     # 5-gon and 6-gon bipyramids with exact rational vertices on unit circle centered at centroid
@@ -1713,7 +1713,7 @@ def verify_part_b_beta_and_counterexamples() -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 def run_all_zero_one_xc_verifications(seed: int = SEED) -> dict[str, Any]:
-    """Run all Sprint 10 Axis-2 exact verifications with 0-error audit."""
+    """Run all exact 0/1-polytope and beta-additivity verifications with 0-error audit."""
     s1 = verify_liu_graph_and_lemma7(seed=seed)
     s2 = verify_tu_q01_lifts_and_facets(seed=seed)
     s3 = verify_prop9_and_theorem_a3()

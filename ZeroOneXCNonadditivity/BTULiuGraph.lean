@@ -1,7 +1,7 @@
 import ZeroOneXCNonadditivity.TUZeroOneTransfer
 
 /-!
-# Phase 6 Sprint 10 (Module 4): Liu's `12`-Node Bipartite Graph, `Prop 10`/`Lemma 7`, & All-`L ≥ 2` Facets
+# Module 4: Liu's `12`-Node Bipartite Graph, `Prop 10`/`Lemma 7`, & All-`L ≥ 2` Facets
 
 ## [PRIMARY_SOURCE_ANCHOR]
 - **`arXiv:2611.33631v2` (Minhao Liu, 2026-11-27, §3–§4, Lemma 7, Prop 10):**

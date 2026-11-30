@@ -1,7 +1,7 @@
 import ZeroOneXCNonadditivity.ProductNonnegRank
 
 /-!
-# Phase 6 Sprint 10 (Module 2): Zero-Density `β`-Additivity & Structural Classes
+# Module 2: Zero-Density `β`-Additivity & Structural Classes
 
 ## [PRIMARY_SOURCE_ANCHOR]
 - **`arXiv:2611.33631v2` (Minhao Liu, 2026-11-27, *Unbounded savings in the extension complexity

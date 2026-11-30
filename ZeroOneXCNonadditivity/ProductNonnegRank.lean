@@ -10,7 +10,7 @@ import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Tactic
 
 /-!
-# Phase 6 Sprint 10 (Module 1): Nonnegative Rank, 1-Products, Geometric Yannakakis,
+# Module 1: Nonnegative Rank, 1-Products, Geometric Yannakakis,
   Wedge Transfer, and Zero-Density `β`-Additivity
 
 ## [PRIMARY_SOURCE_ANCHOR]
